@@ -6,6 +6,7 @@ import {
   FlatList,
   Keyboard,
   KeyboardAvoidingView,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -34,6 +35,10 @@ import { captureFromCamera, pickDocument, pickFromLibrary } from '../utils/picke
 import { formatDayLabel, formatDuration, formatLastSeen, isSameDay, makeClientId, maxStatus, messagePreview } from '../utils/format';
 
 const PAGE_SIZE = 40;
+const COMPOSER_HEIGHT = 48;
+const INPUT_LINE_HEIGHT = 22;
+const INPUT_HEIGHT = COMPOSER_HEIGHT - 2; // Allow for the pill's 1px border.
+const INPUT_INSET = (INPUT_HEIGHT - INPUT_LINE_HEIGHT) / 2;
 // Sender name colours in groups (readable on the dark theme)
 const NAME_COLORS = ['#F28B82', '#8AB4F8', '#81C995', '#FDD663', '#C58AF9', '#78D9EC', '#FCAD70', '#F6AEA9'];
 
@@ -80,6 +85,7 @@ export default function ChatScreen({ route, navigation }) {
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
   const [text, setText] = useState('');
+  const [inputFocused, setInputFocused] = useState(false);
   const [replyTo, setReplyTo] = useState(null);
   const [emojiOpen, setEmojiOpen] = useState(false);
   const [attachOpen, setAttachOpen] = useState(false);
@@ -674,7 +680,7 @@ export default function ChatScreen({ route, navigation }) {
           </Pressable>
         ) : (
         <View style={[styles.composer, { paddingBottom: emojiOpen ? 8 : Math.max(insets.bottom, 10) }]}>
-          <View style={[styles.inputPill, raisedSoft]}>
+          <View style={[styles.inputPill, raisedSoft, inputFocused && !recording && styles.inputPillFocused]}>
             {recording ? (
               <>
                 <Pressable onPress={() => stopRecording(false)} hitSlop={8} style={styles.pillIcon} accessibilityLabel="Cancel recording">
@@ -705,11 +711,16 @@ export default function ChatScreen({ route, navigation }) {
                   ref={inputRef}
                   value={text}
                   onChangeText={onChangeText}
-                  onFocus={() => setEmojiOpen(false)}
+                  onFocus={() => {
+                    setEmojiOpen(false);
+                    setInputFocused(true);
+                  }}
+                  onBlur={() => setInputFocused(false)}
                   placeholder="Type a message"
                   placeholderTextColor={colors.textMuted}
                   style={styles.input}
                   multiline
+                  rows={Platform.OS === 'web' ? 1 : undefined}
                   maxLength={8000}
                   accessibilityLabel="Message"
                 />
@@ -732,7 +743,7 @@ export default function ChatScreen({ route, navigation }) {
           <RoundButton
             icon={recording || hasText ? 'send' : 'mic'}
             filled
-            size={54}
+            size={COMPOSER_HEIGHT}
             iconSize={recording || hasText ? 22 : 24}
             onPress={() => {
               if (recording) stopRecording(true);
@@ -828,21 +839,40 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 54,
-    borderRadius: 27,
+    minHeight: COMPOSER_HEIGHT,
+    borderRadius: COMPOSER_HEIGHT / 2,
     backgroundColor: colors.input,
-    paddingHorizontal: 8,
+    paddingHorizontal: 6,
     borderWidth: 1,
     borderColor: colors.border,
   },
-  pillIcon: { padding: 6 },
+  inputPillFocused: { backgroundColor: colors.raised, borderColor: colors.borderStrong },
+  pillIcon: {
+    alignSelf: 'flex-end',
+    height: INPUT_HEIGHT,
+    justifyContent: 'center',
+    paddingHorizontal: 6,
+  },
   input: {
     flex: 1,
+    minWidth: 0,
     color: colors.text,
     fontSize: 15,
-    maxHeight: 120,
-    paddingVertical: 12,
+    lineHeight: INPUT_LINE_HEIGHT,
+    maxHeight: INPUT_HEIGHT + 3 * INPUT_LINE_HEIGHT,
     paddingHorizontal: 4,
+    ...Platform.select({
+      web: {
+        outlineStyle: 'none',
+        fieldSizing: 'content',
+        overflowY: 'auto',
+        // Keep the inset clickable and outside the textarea's scrolling area.
+        borderColor: 'transparent',
+        borderTopWidth: INPUT_INSET,
+        borderBottomWidth: INPUT_INSET,
+      },
+      default: { paddingVertical: INPUT_INSET, includeFontPadding: false, textAlignVertical: 'center' },
+    }),
   },
   blockedBar: {
     paddingTop: 14,
