@@ -85,7 +85,7 @@ async function markSeen(userId, conversationId) {
       .lean();
     if (unread.length) {
       const ids = unread.map((m) => m._id);
-      await Message.updateMany({ _id: { $in: ids } }, { $push: { readBy: { user: userId, at: now } }, $addToSet: { deliveredTo: userId } });
+      await Message.updateMany({ _id: { $in: ids }, 'readBy.user': { $ne: userId } }, { $push: { readBy: { user: userId, at: now } }, $addToSet: { deliveredTo: userId } });
       await promoteGroupStatus(ids, 'readBy', 'seen', now);
     }
     emitToUser(userId, 'conversation:read', { conversationId: String(conv._id) });

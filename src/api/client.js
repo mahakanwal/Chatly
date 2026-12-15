@@ -7,6 +7,10 @@ export function setAuthToken(token) {
   authToken = token;
 }
 
+export function isCurrentSession(token) {
+  return Boolean(token) && token === authToken;
+}
+
 export function setUnauthorizedHandler(handler) {
   onUnauthorized = handler;
 }
@@ -18,7 +22,7 @@ export class ApiError extends Error {
   }
 }
 
-async function handle(res) {
+async function handle(res, token) {
   let data = null;
   try {
     data = await res.json();
@@ -26,13 +30,16 @@ async function handle(res) {
     data = null;
   }
   if (!res.ok) {
-    if (res.status === 401 && authToken && onUnauthorized) onUnauthorized();
+    if (res.status === 401 && isCurrentSession(token) && onUnauthorized) onUnauthorized();
     throw new ApiError((data && data.message) || `Request failed (${res.status})`, res.status);
   }
   return data;
 }
 
-export async function api(path, { method = 'GET', body } = {}) {
+export async function api(path, { method = 'GET', body, timeout } = {}) {
+  const token = authToken;
+  const controller = timeout ? new AbortController() : null;
+  const timer = controller && setTimeout(() => controller.abort(), timeout);
   const headers = { Accept: 'application/json' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (authToken) headers.Authorization = `Bearer ${authToken}`;
@@ -41,12 +48,15 @@ export async function api(path, { method = 'GET', body } = {}) {
     res = await fetch(`${API_URL}/api${path}`, {
       method,
       headers,
+      signal: controller?.signal,
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
     throw new ApiError('No internet connection. Please try again.', 0);
+  } finally {
+    if (timer) clearTimeout(timer);
   }
-  return handle(res);
+  return handle(res, token);
 }
 
 /**
@@ -54,6 +64,7 @@ export async function api(path, { method = 'GET', body } = {}) {
  * file: { uri, name, type }
  */
 export async function uploadFile(path, file, fields = {}) {
+  const token = authToken;
   const form = new FormData();
   const isWeb = typeof document !== 'undefined' && typeof navigator !== 'undefined' && navigator.product !== 'ReactNative';
 
@@ -82,7 +93,7 @@ export async function uploadFile(path, file, fields = {}) {
     const xhr = new XMLHttpRequest();
     xhr.open('POST', `${API_URL}/api${path}`);
     xhr.setRequestHeader('Accept', 'application/json');
-    if (authToken) xhr.setRequestHeader('Authorization', `Bearer ${authToken}`);
+    if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
     xhr.timeout = 120000;
 
     xhr.onload = () => {
@@ -93,7 +104,7 @@ export async function uploadFile(path, file, fields = {}) {
         data = null;
       }
       if (xhr.status >= 200 && xhr.status < 300) return resolve(data);
-      if (xhr.status === 401 && authToken && onUnauthorized) onUnauthorized();
+      if (xhr.status === 401 && isCurrentSession(token) && onUnauthorized) onUnauthorized();
       reject(new ApiError((data && data.message) || `Request failed (${xhr.status})`, xhr.status));
     };
     xhr.onerror = () => reject(new ApiError('Upload failed. Check your connection.', 0));

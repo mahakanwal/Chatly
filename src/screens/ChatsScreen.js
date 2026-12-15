@@ -24,7 +24,8 @@ function sortConversations(list) {
 
 export default function ChatsScreen({ navigation }) {
   const { user } = useAuth();
-  const { typing, seedPresence, activeConversationId, connected } = useSocket();
+  const { typing, seedPresence, activeConversationId, connected, outbox } = useSocket();
+  const queued = React.useSyncExternalStore(outbox.subscribe, outbox.snapshot);
   const [conversations, setConversations] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -36,7 +37,11 @@ export default function ChatsScreen({ navigation }) {
   const load = useCallback(async () => {
     try {
       const { conversations: list } = await api('/conversations');
-      list.forEach((c) => seedPresence(c.peer));
+      await outbox.restore();
+      list.forEach((c) => {
+        seedPresence(c.peer);
+        if (c.lastMessage) outbox.confirm(c.lastMessage);
+      });
       setConversations(sortConversations(list));
       setError('');
     } catch (err) {
@@ -45,7 +50,7 @@ export default function ChatsScreen({ navigation }) {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [seedPresence]);
+  }, [seedPresence, outbox]);
 
   useFocusEffect(
     useCallback(() => {
@@ -61,7 +66,7 @@ export default function ChatsScreen({ navigation }) {
   const convRef = React.useRef(conversations);
   convRef.current = conversations;
 
-  useSocketEvent('message:new', (msg) => {
+  const receiveMessage = useCallback((msg) => {
     // A brand new chat: fetch the list so we get the peer's profile
     if (!convRef.current.some((c) => String(c._id) === String(msg.conversation))) {
       load();
@@ -73,6 +78,7 @@ export default function ChatsScreen({ navigation }) {
       const fromOther = String(msg.sender) !== String(user._id) && msg.type !== 'system';
       const isOpen = activeConversationId.current === String(msg.conversation);
       const conv = prev[idx];
+      if (conv.lastMessage?.createdAt > msg.createdAt) return prev;
       const alreadyCounted = conv.lastMessage && String(conv.lastMessage._id) === String(msg._id);
       const updated = {
         ...conv,
@@ -83,7 +89,10 @@ export default function ChatsScreen({ navigation }) {
       next[idx] = updated;
       return sortConversations(next);
     });
-  });
+  }, [load, user._id, activeConversationId]);
+
+  useSocketEvent('message:new', receiveMessage);
+  React.useEffect(() => outbox.onSent(receiveMessage), [outbox, receiveMessage]);
 
   useSocketEvent('message:status', ({ conversationId, ids, status }) => {
     setConversations((prev) =>
@@ -117,6 +126,19 @@ export default function ChatsScreen({ navigation }) {
 
   const filtered = useMemo(() => {
     let list = conversations;
+    if (queued.length) {
+      const byId = new Map(conversations.map((c) => [c._id, c]));
+      for (const message of queued) {
+        const id = message.conversation;
+        const chat = byId.get(id);
+        if (chat?.lastMessage && chat.lastMessage.createdAt >= message.createdAt) continue;
+        if (chat) byId.set(id, { ...chat, lastMessage: message });
+        else if (message.contact) {
+          byId.set(id, { _id: id, peer: message.contact, isAI: false, isGroup: false, unread: 0, lastMessage: message });
+        }
+      }
+      list = sortConversations([...byId.values()]);
+    }
     if (filter === 'unread') list = list.filter((c) => c.unread > 0);
     else if (filter === 'favourites') list = list.filter((c) => c.isFavourite);
     else if (filter === 'groups') list = list.filter((c) => c.isGroup);
@@ -125,7 +147,7 @@ export default function ChatsScreen({ navigation }) {
     return list.filter(
       (c) => (c.peer.name || '').toLowerCase().includes(q) || (c.peer.phone || '').includes(q.replace(/\s/g, '')) || (c.peer.username || '').includes(q.replace(/^@/, ''))
     );
-  }, [conversations, query, filter]);
+  }, [conversations, query, filter, queued]);
 
   const toggleFavourite = useCallback(async () => {
     const conv = favSheet;

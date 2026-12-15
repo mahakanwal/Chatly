@@ -4,7 +4,7 @@ const User = require('../models/User');
 const { emitToUser, isOnline } = require('../realtime');
 const { sendPush } = require('./push');
 
-const REPLY_FIELDS = 'type text sender media deletedForEveryone';
+const REPLY_FIELDS = 'type text sender media deletedForEveryone viewOnce';
 
 function previewText(msg) {
   if (!msg) return '';
@@ -35,6 +35,9 @@ function previewText(msg) {
 function serializeReply(reply) {
   // Not populated (plain ObjectId) or missing
   if (!reply || typeof reply !== 'object' || !reply._id || reply.type === undefined) return null;
+  if (reply.viewOnce && !reply.deletedForEveryone) {
+    return { _id: reply._id, sender: reply.sender, type: 'text', text: previewText(reply), mediaThumb: '' };
+  }
   return {
     _id: reply._id,
     sender: reply.sender,
@@ -75,6 +78,36 @@ function serialize(msg) {
   };
 }
 
+// A retry can race the original request, or refer to a send from an older release.
+async function saveMessage(fields) {
+  const { conversation, sender, clientId } = fields;
+  const key = { conversation, sender, clientId };
+  let doc = clientId && await Message.findOne(key);
+  let created = false;
+  if (!doc) {
+    try {
+      doc = await Message.create({ ...fields, deduplicated: clientId ? true : undefined });
+      created = true;
+    } catch (err) {
+      if (!clientId || err.code !== 11000 || !err.keyPattern?.clientId) throw err;
+      doc = await Message.findOne(key);
+      if (!doc) throw err;
+    }
+  }
+
+  // Repair an interrupted preview update without promoting a retried old message.
+  await Conversation.updateOne(
+    { _id: conversation, $or: [
+      { lastMessage: null },
+      { lastMessageAt: { $lt: doc.createdAt } },
+      { lastMessageAt: doc.createdAt, lastMessage: { $lt: doc._id } },
+    ] },
+    { $set: { lastMessage: doc._id, lastMessageAt: doc.createdAt } }
+  );
+  await doc.populate('replyTo', REPLY_FIELDS);
+  return { message: serialize(doc), created };
+}
+
 /**
  * One-to-one chat: saves a message, updates the conversation, delivers it in
  * real time and sends a push notification when the recipient is offline.
@@ -87,7 +120,7 @@ async function createAndDispatch({ conversation, sender, recipient, type = 'text
   if (recipient.isBot) status = 'seen';
   else if (recipientOnline) status = 'delivered';
 
-  const doc = await Message.create({
+  const result = await saveMessage({
     conversation: conversation._id,
     sender: sender._id,
     recipient: recipient._id,
@@ -103,10 +136,8 @@ async function createAndDispatch({ conversation, sender, recipient, type = 'text
     seenAt: status === 'seen' ? now : undefined,
   });
 
-  await Conversation.updateOne({ _id: conversation._id }, { $set: { lastMessage: doc._id, lastMessageAt: doc.createdAt } });
-
-  await doc.populate('replyTo', REPLY_FIELDS);
-  const payload = serialize(doc);
+  if (!result.created) return result;
+  const payload = result.message;
 
   if (!sender.isBot) emitToUser(sender._id, 'message:new', payload);
   if (!recipient.isBot) emitToUser(recipient._id, 'message:new', payload);
@@ -116,13 +147,13 @@ async function createAndDispatch({ conversation, sender, recipient, type = 'text
     if (fresh && fresh.notifyMessages !== false) {
       sendPush(fresh, {
         title: sender.name || sender.phone,
-        body: momentRef ? `Replied to your moment: ${text}` : previewText(doc),
+        body: momentRef && !viewOnce ? `Replied to your moment: ${text}` : previewText(payload),
         data: { conversationId: String(conversation._id), senderId: String(sender._id) },
       });
     }
   }
 
-  return payload;
+  return result;
 }
 
 /**
@@ -139,7 +170,7 @@ async function createGroupMessage({ conversation, sender, type = 'text', text = 
   let status = 'sent';
   if (system || (others.length && onlineOthers.length === others.length)) status = 'delivered';
 
-  const doc = await Message.create({
+  const result = await saveMessage({
     conversation: conversation._id,
     sender: sender._id,
     recipient: null,
@@ -155,10 +186,8 @@ async function createGroupMessage({ conversation, sender, type = 'text', text = 
     readBy: system ? members.map((id) => ({ user: id, at: now })) : [],
   });
 
-  await Conversation.updateOne({ _id: conversation._id }, { $set: { lastMessage: doc._id, lastMessageAt: doc.createdAt } });
-
-  await doc.populate('replyTo', REPLY_FIELDS);
-  const payload = serialize(doc);
+  if (!result.created) return result;
+  const payload = result.message;
   members.forEach((id) => emitToUser(id, 'message:new', payload));
 
   if (!system) {
@@ -169,14 +198,14 @@ async function createGroupMessage({ conversation, sender, type = 'text', text = 
         if (u.notifyGroups === false) return;
         sendPush(u, {
           title: conversation.name || 'Group',
-          body: `${sender.name || sender.phone}: ${previewText(doc)}`,
+          body: `${sender.name || sender.phone}: ${previewText(payload)}`,
           data: { conversationId: String(conversation._id), senderId: String(sender._id) },
         });
       });
     }
   }
 
-  return payload;
+  return result;
 }
 
 module.exports = { serialize, createAndDispatch, createGroupMessage, previewText, REPLY_FIELDS };

@@ -7,7 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, raised } from '../theme';
 import { api, uploadFile } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { useSocketEvent } from '../context/SocketContext';
+import { useSocket, useSocketEvent } from '../context/SocketContext';
 import ScreenHeader from '../components/ScreenHeader';
 import Avatar from '../components/Avatar';
 import PrimaryButton from '../components/PrimaryButton';
@@ -20,6 +20,7 @@ const TILE = (Dimensions.get('window').width - 32 - 12) / 3;
 export default function GroupInfoScreen({ route, navigation }) {
   const { conversationId } = route.params;
   const { user } = useAuth();
+  const { outbox } = useSocket();
   const [conv, setConv] = useState(route.params.conversation || null);
   const [media, setMedia] = useState([]);
   const [busy, setBusy] = useState(false);
@@ -171,6 +172,7 @@ export default function GroupInfoScreen({ route, navigation }) {
         style: 'destructive',
         onPress: async () => {
           const res = await run(() => api(`/conversations/${conversationId}/messages`, { method: 'DELETE' }), 'Could not clear chat');
+          if (res) await outbox.clear(conversationId);
           if (res) navigation.goBack();
         },
       },

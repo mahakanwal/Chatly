@@ -4,6 +4,7 @@ const Message = require('../models/Message');
 const Conversation = require('../models/Conversation');
 const { emitToUser } = require('../realtime');
 const { destroy } = require('../services/storage');
+const { visibleFilter } = require('../services/conversations');
 
 const DELETE_FOR_EVERYONE_WINDOW_MS = 48 * 60 * 60 * 1000;
 
@@ -84,12 +85,12 @@ router.post('/:id/react', async (req, res) => {
 // via socket 'message:viewed-once' so their bubble can flip to "Opened".
 router.post('/:id/view-once', async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: 'Message not found' });
-  const msg = await Message.findById(req.params.id);
+  const msg = await Message.findById(req.params.id).select('conversation sender type viewOnce deletedForEveryone viewedOnceBy');
   if (!msg || msg.deletedForEveryone || msg.type === 'system' || !msg.viewOnce) {
     return res.status(404).json({ message: 'Message not found' });
   }
   const me = String(req.user._id);
-  const conv = await Conversation.findById(msg.conversation).select('participants isGroup');
+  const conv = await Conversation.findById(msg.conversation).select('participants isGroup clearedAt');
   if (!conv || !conv.participants.some((id) => String(id) === me)) {
     return res.status(404).json({ message: 'Message not found' });
   }
@@ -97,20 +98,38 @@ router.post('/:id/view-once', async (req, res) => {
     // Sender never sees the content, only whether anyone opened it.
     return res.json({ viewOnce: true, opened: (msg.viewedOnceBy || []).length > 0, viewedOnceBy: (msg.viewedOnceBy || []).map((v) => String(v.user || v)) });
   }
-  if ((msg.viewedOnceBy || []).some((v) => String(v.user || v) === me)) {
+  const viewer = req.user._id;
+  const receipt = { user: viewer, at: new Date() };
+  // Evaluate every list against the current document, including concurrent group opens.
+  const update = {
+    viewedOnceBy: { $concatArrays: [{ $ifNull: ['$viewedOnceBy', []] }, [receipt]] },
+    deletedFor: { $setUnion: [{ $ifNull: ['$deletedFor', []] }, [viewer]] },
+  };
+  if (conv.isGroup) {
+    update.readBy = {
+      $cond: [
+        { $in: [viewer, { $ifNull: ['$readBy.user', []] }] },
+        '$readBy',
+        { $concatArrays: [{ $ifNull: ['$readBy', []] }, [receipt]] },
+      ],
+    };
+  } else {
+    update.seenAt = { $ifNull: ['$seenAt', receipt.at] };
+  }
+  const opened = await Message.findOneAndUpdate(
+    {
+      ...visibleFilter(conv, viewer),
+      _id: msg._id,
+      viewOnce: true,
+      deletedForEveryone: { $ne: true },
+      'viewedOnceBy.user': { $ne: viewer },
+    },
+    [{ $set: update }],
+    { new: true }
+  );
+  if (!opened) {
     return res.status(410).json({ message: 'This message has already been viewed' });
   }
-  if ((msg.deletedFor || []).some((id) => String(id) === me)) {
-    return res.status(410).json({ message: 'This message has already been viewed' });
-  }
-  msg.viewedOnceBy = [...(msg.viewedOnceBy || []), { user: req.user._id, at: new Date() }];
-  msg.deletedFor = [...(msg.deletedFor || []), req.user._id];
-  // Mark as seen for this viewer (1:1 ticks / group read receipts).
-  if (!conv.isGroup) msg.seenAt = msg.seenAt || new Date();
-  else if (!(msg.readBy || []).some((r) => String(r.user) === me)) {
-    msg.readBy = [...(msg.readBy || []), { user: req.user._id, at: new Date() }];
-  }
-  await msg.save();
   emitToUser(msg.sender, 'message:viewed-once', {
     conversationId: String(msg.conversation),
     messageId: String(msg._id),
@@ -122,11 +141,11 @@ router.post('/:id/view-once', async (req, res) => {
       _id: msg._id,
       conversation: msg.conversation,
       sender: msg.sender,
-      type: msg.type,
-      text: msg.text,
-      media: msg.media,
+      type: opened.type,
+      text: opened.text,
+      media: opened.media,
       viewOnce: true,
-      createdAt: msg.createdAt,
+      createdAt: opened.createdAt,
     },
   });
 });

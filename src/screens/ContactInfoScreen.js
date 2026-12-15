@@ -15,7 +15,7 @@ const TILE = (Dimensions.get('window').width - 32 - 12) / 3;
 
 export default function ContactInfoScreen({ route, navigation }) {
   const { conversationId, conversation } = route.params;
-  const { presence } = useSocket();
+  const { presence, outbox } = useSocket();
   const [peer, setPeer] = useState(conversation.peer);
   const [media, setMedia] = useState([]);
   const [clearing, setClearing] = useState(false);
@@ -51,6 +51,7 @@ export default function ContactInfoScreen({ route, navigation }) {
           setClearing(true);
           try {
             await api(`/conversations/${conversationId}/messages`, { method: 'DELETE' });
+            await outbox.clear(conversationId);
             navigation.goBack();
           } catch (err) {
             Alert.alert('Could not clear chat', err.message);

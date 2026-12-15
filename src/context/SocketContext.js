@@ -1,14 +1,22 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState } from 'react-native';
+import { Alert, AppState } from 'react-native';
 import { io } from 'socket.io-client';
 import { API_URL } from '../config';
 import { useAuth } from './AuthContext';
+import { api, isCurrentSession, uploadFile } from '../api/client';
+import { createOutbox } from '../utils/outbox';
+import * as storage from '../utils/outboxStorage';
 
 const SocketContext = createContext(null);
 const TYPING_TIMEOUT_MS = 7000;
 
 export function SocketProvider({ children }) {
-  const { token, status } = useAuth();
+  const { token, status, user } = useAuth();
+  const outbox = useMemo(() => createOutbox({
+    userId: user?._id, storage, api, uploadFile,
+    isCurrent: () => isCurrentSession(token),
+    reportError: (message) => Alert.alert('Unsent messages', message),
+  }), [user?._id, token]);
   const [socket, setSocket] = useState(null);
   const [connected, setConnected] = useState(false);
   const [presence, setPresenceState] = useState({}); // userId -> { online, lastSeen }
@@ -18,6 +26,7 @@ export function SocketProvider({ children }) {
 
   useEffect(() => {
     if (status !== 'signedIn' || !token) return undefined;
+    outbox.restore();
 
     const s = io(API_URL, {
       auth: { token },
@@ -28,7 +37,10 @@ export function SocketProvider({ children }) {
     });
     setSocket(s);
 
-    s.on('connect', () => setConnected(true));
+    s.on('connect', () => {
+      setConnected(true);
+      outbox.reconnect();
+    });
     s.on('disconnect', () => setConnected(false));
 
     s.on('presence', ({ userId, online, lastSeen, hidden }) => {
@@ -52,6 +64,7 @@ export function SocketProvider({ children }) {
 
     // A new message from someone always ends their "typing..."
     s.on('message:new', (msg) => {
+      outbox.confirm(msg);
       setTyping((prev) => (prev[msg.conversation] ? { ...prev, [msg.conversation]: false } : prev));
     });
 
@@ -74,7 +87,7 @@ export function SocketProvider({ children }) {
       setConnected(false);
       setTyping({});
     };
-  }, [status, token]);
+  }, [status, token, outbox]);
 
   /** Seeds presence from REST data so the header is right before any socket event. */
   const seedPresence = useCallback((user) => {
@@ -84,8 +97,8 @@ export function SocketProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ socket, connected, presence, typing, seedPresence, activeConversationId }),
-    [socket, connected, presence, typing, seedPresence]
+    () => ({ socket, connected, presence, typing, seedPresence, activeConversationId, outbox }),
+    [socket, connected, presence, typing, seedPresence, outbox]
   );
 
   return <SocketContext.Provider value={value}>{children}</SocketContext.Provider>;

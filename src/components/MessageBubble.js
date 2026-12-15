@@ -221,12 +221,16 @@ function MessageBubble({ message, isMine, myId, peerName, senderName, senderColo
         <MomentQuote moment={m.momentRef} isMine={isMine} />
         {body}
       </Pressable>
-      {m.failed ? (
-        <Pressable onPress={() => onRetry(m)} style={styles.retry} accessibilityLabel="Retry sending">
-          <Ionicons name="refresh-circle" size={26} color={colors.danger} />
-        </Pressable>
-      ) : null}
     </View>
+    {isMine && m.failed ? (
+      <Pressable onPress={() => onRetry(m)} style={styles.retry} accessibilityRole="button" hitSlop={6}>
+        <Text style={[styles.delivery, !m.waiting && { color: colors.danger }]}>
+          {m.waiting ? 'Waiting for internet · Retry' : 'Failed · Retry'}
+        </Text>
+      </Pressable>
+    ) : isMine && m.pending ? (
+      <Text style={styles.delivery}>Sending…</Text>
+    ) : null}
     {grouped.length && !m.deleted ? (
       <Pressable onPress={() => onReactPress && onReactPress(m)} style={[styles.reactPill, isMine ? { marginRight: 12 } : { marginLeft: 12 }]} accessibilityLabel="Message reactions">
         {grouped.map((g) => (
@@ -401,9 +405,8 @@ const styles = StyleSheet.create({
     marginRight: 4,
     borderRadius: 6,
   },
-  retry: {
-    marginLeft: 6,
-  },
+  delivery: { fontSize: 12, color: colors.textSecondary, marginRight: 14, marginBottom: 5 },
+  retry: { paddingVertical: 3 },
   reactPill: {
     flexDirection: 'row',
     alignItems: 'center',

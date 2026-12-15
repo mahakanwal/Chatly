@@ -10,6 +10,7 @@ const { requireAuth } = require('./middleware/auth');
 const { initSocket } = require('./socket');
 const { getBotUser } = require('./services/ai');
 const User = require('./models/User');
+const Message = require('./models/Message');
 const { startMomentCleanup } = require('./services/moments');
 
 const app = express();
@@ -54,6 +55,7 @@ initSocket(io);
 
 async function start() {
   await mongoose.connect(config.mongoUri);
+  await Message.init(); // Accept retries only after the unique index is ready.
   console.log('MongoDB connected');
   // Quick check so wrong Cloudinary keys show up at startup, not on the first upload
   const { v2: cloudinary } = require('cloudinary');

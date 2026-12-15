@@ -104,14 +104,20 @@ router.get('/:id', async (req, res) => {
 router.get('/:id/messages', async (req, res) => {
   const conv = await loadConversation(req, res);
   if (!conv) return;
-  const limit = Math.min(Number(req.query.limit) || 40, 100);
+  const limit = Math.max(1, Math.min(parseInt(req.query.limit, 10) || 40, 100));
   const filter = visibleFilter(conv, req.user._id);
   if (req.query.before) {
     const before = new Date(req.query.before);
-    if (!Number.isNaN(before.getTime())) filter.createdAt = { ...(filter.createdAt || {}), $lt: before };
+    if (!Number.isNaN(before.getTime())) {
+      if (req.query.beforeId && mongoose.isValidObjectId(req.query.beforeId)) {
+        filter.$or = [{ createdAt: { $lt: before } }, { createdAt: before, _id: { $lt: req.query.beforeId } }];
+      } else {
+        filter.createdAt = { ...filter.createdAt, $lt: before };
+      }
+    }
   }
-  const messages = await Message.find(filter).sort({ createdAt: -1 }).limit(limit).populate('replyTo', REPLY_FIELDS);
-  res.json({ messages: messages.map(serialize), hasMore: messages.length === limit });
+  const messages = await Message.find(filter).sort({ createdAt: -1, _id: -1 }).limit(limit + 1).populate('replyTo', REPLY_FIELDS);
+  res.json({ messages: messages.slice(0, limit).map(serialize), hasMore: messages.length > limit });
 });
 
 // GET /api/conversations/:id/media -> shared photos & videos
@@ -142,15 +148,15 @@ router.post('/:id/messages', async (req, res) => {
     const exists = await Message.exists({ _id: req.body.replyTo, conversation: conv._id });
     if (exists) replyTo = req.body.replyTo;
   }
-  const clientId = typeof req.body.clientId === 'string' ? req.body.clientId.slice(0, 64) : undefined;
+  const clientId = typeof req.body.clientId === 'string' && req.body.clientId ? req.body.clientId.slice(0, 64) : undefined;
 
   // ---------- Group ----------
   if (conv.isGroup) {
     if (conv.onlyAdminsCanSend && !(conv.admins || []).some((a) => String(a) === String(req.user._id))) {
       return res.status(403).json({ message: 'Only admins can send messages in this group' });
     }
-    const message = await createGroupMessage({ conversation: conv, sender: req.user, type, text: text.trim(), media, replyTo, clientId, viewOnce: req.body.viewOnce === true });
-    return res.status(201).json({ message });
+    const { message, created } = await createGroupMessage({ conversation: conv, sender: req.user, type, text: text.trim(), media, replyTo, clientId, viewOnce: req.body.viewOnce === true });
+    return res.status(created ? 201 : 200).json({ message });
   }
 
   // ---------- One-to-one ----------
@@ -175,7 +181,7 @@ router.post('/:id/messages', async (req, res) => {
     };
   }
 
-  const message = await createAndDispatch({
+  const { message, created } = await createAndDispatch({
     conversation: conv,
     sender: req.user,
     recipient,
@@ -188,9 +194,9 @@ router.post('/:id/messages', async (req, res) => {
     viewOnce: req.body.viewOnce === true,
   });
 
-  res.status(201).json({ message });
+  res.status(created ? 201 : 200).json({ message });
 
-  if (recipient.isBot) replyToUser(conv, req.user).catch((e) => console.error(e));
+  if (created && recipient.isBot) replyToUser(conv, req.user).catch((e) => console.error(e));
 });
 
 // DELETE /api/conversations/:id/messages -> clear chat for me

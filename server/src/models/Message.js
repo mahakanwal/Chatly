@@ -72,10 +72,16 @@ const messageSchema = new Schema(
     ],
     // Id generated on the device for optimistic UI de-duplication
     clientId: { type: String, index: true },
+    deduplicated: Boolean,
   },
   { timestamps: true }
 );
 
 messageSchema.index({ conversation: 1, createdAt: -1 });
+// Older releases could write duplicate IDs. Index new sends without rewriting history.
+messageSchema.index(
+  { conversation: 1, sender: 1, clientId: 1 },
+  { unique: true, partialFilterExpression: { deduplicated: true } }
+);
 
 module.exports = model('Message', messageSchema);

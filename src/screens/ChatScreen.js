@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -18,7 +18,8 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
 import { colors, raised, raisedSoft } from '../theme';
-import { api, uploadFile } from '../api/client';
+import { api } from '../api/client';
+import { applyRefresh, mergeUpdates, refreshHistory } from '../utils/chatHistory';
 import { useAuth } from '../context/AuthContext';
 import { useSocket, useSocketEvent } from '../context/SocketContext';
 import { useCall } from '../context/CallContext';
@@ -44,16 +45,6 @@ function colorFor(id) {
 }
 const DELETE_WINDOW_MS = 48 * 60 * 60 * 1000;
 
-/** Inserts or replaces a message (matched by server id or by the device clientId). */
-function upsert(list, msg) {
-  const idx = list.findIndex((m) => String(m._id) === String(msg._id) || (msg.clientId && m.clientId === msg.clientId));
-  if (idx === -1) return [msg, ...list];
-  const next = [...list];
-  const old = next[idx];
-  next[idx] = { ...msg, status: maxStatus(old.status, msg.status) };
-  return next;
-}
-
 function replyPreview(m) {
   return {
     _id: m._id,
@@ -67,14 +58,23 @@ function replyPreview(m) {
 export default function ChatScreen({ route, navigation }) {
   const params = route.params || {};
   const { user } = useAuth();
-  const { socket, presence, typing, seedPresence, activeConversationId } = useSocket();
+  const { socket, presence, typing, seedPresence, activeConversationId, outbox } = useSocket();
   const { startCall, call: activeCall } = useCall();
   const insets = useSafeAreaInsets();
   const isFocused = useIsFocused();
 
   const [conversation, setConversation] = useState(params.conversation || null);
   const conversationId = conversation?._id || params.conversationId || null;
-  const [messages, setMessages] = useState([]);
+  const [history, setMessages] = useState([]);
+  const historyRef = useRef(history);
+  historyRef.current = history;
+  const refreshId = useRef(0);
+  const savingText = useRef(false);
+  const queued = useSyncExternalStore(outbox.subscribe, outbox.snapshot);
+  const messages = useMemo(() => {
+    const local = queued.filter((m) => m.conversation === conversationId);
+    return [...local, ...history];
+  }, [queued, conversationId, history]);
   const [loading, setLoading] = useState(true);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -141,41 +141,49 @@ export default function ChatScreen({ route, navigation }) {
   }, [params.ai, params.conversationId, seedPresence]);
 
   // ---------- Messages ----------
+  const loadPage = useCallback(async (cursor) => {
+    const before = cursor ? `&before=${encodeURIComponent(cursor.createdAt)}&beforeId=${cursor._id}` : '';
+    const page = await api(`/conversations/${conversationId}/messages?limit=${PAGE_SIZE}${before}`);
+    page.messages.forEach(outbox.confirm);
+    return page;
+  }, [conversationId, outbox]);
+
   const loadLatest = useCallback(async () => {
     if (!conversationId) return;
+    const id = ++refreshId.current;
+    const isCurrent = () => refreshId.current === id;
+    const previous = historyRef.current;
     try {
-      const { messages: list, hasMore: more } = await api(`/conversations/${conversationId}/messages?limit=${PAGE_SIZE}`);
-      setMessages((prev) => {
-        // Keep messages still sending from this device
-        const local = prev.filter((m) => (m.pending || m.failed) && !list.some((s) => s.clientId && s.clientId === m.clientId));
-        return [...local, ...list];
-      });
-      setHasMore(more);
+      await outbox.restore();
+      const page = await refreshHistory(loadPage, previous, isCurrent);
+      if (!page || !isCurrent()) return;
+      setMessages((current) => applyRefresh(previous, current, page.messages));
+      setHasMore(page.hasMore);
       setError('');
     } catch (err) {
-      setError(err.message);
+      if (isCurrent()) setError(err.message);
     } finally {
-      setLoading(false);
+      if (isCurrent()) setLoading(false);
     }
-  }, [conversationId]);
+  }, [conversationId, loadPage, outbox]);
 
   const loadOlder = useCallback(async () => {
     if (!hasMore || loadingMore || !conversationId) return;
-    const oldest = [...messages].reverse().find((m) => !m.pending && !m.failed);
+    const oldest = history[history.length - 1];
     if (!oldest) return;
+    const id = refreshId.current;
     setLoadingMore(true);
     try {
-      const { messages: list, hasMore: more } = await api(
-        `/conversations/${conversationId}/messages?limit=${PAGE_SIZE}&before=${encodeURIComponent(oldest.createdAt)}`
-      );
-      setMessages((prev) => [...prev, ...list.filter((m) => !prev.some((p) => String(p._id) === String(m._id)))]);
-      setHasMore(more);
+      const page = await loadPage(oldest);
+      if (id !== refreshId.current) return;
+      setMessages((prev) => mergeUpdates(prev, page.messages));
+      setHasMore(page.hasMore);
     } catch {
-      // keep current list, user can scroll again
+      // Keep the current list so scrolling can retry.
     } finally {
       setLoadingMore(false);
     }
-  }, [hasMore, loadingMore, conversationId, messages]);
+  }, [hasMore, loadingMore, conversationId, history, loadPage]);
 
   const markSeen = useCallback(() => {
     if (socket && conversationId && AppState.currentState === 'active') {
@@ -234,9 +242,13 @@ export default function ChatScreen({ route, navigation }) {
     }
   });
 
+  useEffect(() => outbox.onSent((msg) => {
+    if (String(msg.conversation) === String(conversationId)) setMessages((prev) => mergeUpdates(prev, [msg]));
+  }), [conversationId, outbox]);
+
   useSocketEvent('message:new', (msg) => {
     if (String(msg.conversation) !== String(conversationId)) return;
-    setMessages((prev) => upsert(prev, msg));
+    setMessages((prev) => mergeUpdates(prev, [msg]));
     if (String(msg.sender) !== String(user._id) && focusedRef.current) markSeen();
   });
 
@@ -290,125 +302,44 @@ export default function ChatScreen({ route, navigation }) {
   };
 
   // ---------- Sending ----------
-  const markFailed = (clientId) =>
-    setMessages((prev) =>
-      prev.map((m) => (m.clientId === clientId ? { ...m, pending: false, uploading: false, failed: true, status: 'failed' } : m))
-    );
-
-  const postMessage = useCallback(
-    async (clientId, payload) => {
-      try {
-        const { message } = await api(`/conversations/${conversationId}/messages`, {
-          method: 'POST',
-          body: { ...payload, clientId },
-        });
-        setMessages((prev) => upsert(prev, message));
-      } catch {
-        markFailed(clientId);
-      }
-    },
-    [conversationId]
-  );
-
-  const uploadAndSend = useCallback(
-    async (msg) => {
-      const { file, caption, replyToId } = msg.retryData;
-      try {
-        const { media, type } = await uploadFile('/media/upload', file, { duration: file.duration });
-        const finalMedia = {
-          ...media,
-          width: media.width || file.width,
-          height: media.height || file.height,
-          duration: media.duration || file.duration,
-        };
-        setMessages((prev) => prev.map((m) => (m.clientId === msg.clientId ? { ...m, media: finalMedia, uploading: false } : m)));
-        await postMessage(msg.clientId, {
-          type: file.kind === 'audio' ? 'audio' : type,
-          text: caption,
-          media: finalMedia,
-          replyTo: replyToId,
-        });
-      } catch (err) {
-        markFailed(msg.clientId);
-        Alert.alert('Could not send file', err.message);
-      }
-    },
-    [postMessage]
-  );
-
-  const sendText = () => {
-    const body = text.trim();
-    if (!body || !conversationId) return;
+  const queueMessage = useCallback(async (body, file = null) => {
+    if (!conversationId) return false;
     const clientId = makeClientId();
-    const payload = { type: 'text', text: body, replyTo: replyTo?._id };
-    const optimistic = {
+    const saved = await outbox.enqueue({
       _id: clientId,
       clientId,
       conversation: conversationId,
       sender: user._id,
-      type: 'text',
+      // Empty direct chats do not appear in the API until the first successful send.
+      contact: !isGroup && !isAI && peer ? { _id: peer._id, name: peer.name || peer.phone, avatar: peer.avatar } : null,
+      type: file ? file.kind : 'text',
       text: body,
-      media: null,
+      media: file ? { url: file.uri, name: file.name, size: file.size, width: file.width, height: file.height, duration: file.duration } : null,
+      file,
       replyTo: replyTo ? replyPreview(replyTo) : null,
-      status: 'pending',
-      pending: true,
       createdAt: new Date().toISOString(),
-      retryData: { payload },
-    };
-    setMessages((prev) => [optimistic, ...prev]);
-    setText('');
-    setReplyTo(null);
-    stopTyping();
-    postMessage(clientId, payload);
+    });
+    if (saved) setReplyTo((current) => current === replyTo ? null : current);
+    return saved;
+  }, [conversationId, user._id, replyTo, outbox, isGroup, isAI, peer]);
+
+  const sendText = async () => {
+    const body = text.trim();
+    if (!body || savingText.current) return;
+    savingText.current = true;
+    try {
+      if (await queueMessage(body)) {
+        setText((current) => current === text ? '' : current);
+        stopTyping();
+      }
+    } finally {
+      savingText.current = false;
+    }
   };
 
-  const sendFile = useCallback(
-    (file, caption = '') => {
-      if (!conversationId || !file) return;
-      const clientId = makeClientId();
-      const type = ['image', 'video', 'audio'].includes(file.kind) ? file.kind : 'document';
-      const optimistic = {
-        _id: clientId,
-        clientId,
-        conversation: conversationId,
-        sender: user._id,
-        type,
-        text: caption,
-        media: { url: file.uri, name: file.name, size: file.size, width: file.width, height: file.height, duration: file.duration },
-        replyTo: replyTo ? replyPreview(replyTo) : null,
-        status: 'pending',
-        pending: true,
-        uploading: true,
-        createdAt: new Date().toISOString(),
-        retryData: { file, caption, replyToId: replyTo?._id },
-      };
-      setMessages((prev) => [optimistic, ...prev]);
-      setReplyTo(null);
-      uploadAndSend(optimistic);
-    },
-    [conversationId, user._id, replyTo, uploadAndSend]
-  );
-
-  const retry = useCallback(
-    (m) => {
-      const uploaded = m.media?.url && m.media.url.startsWith('https://');
-      setMessages((prev) =>
-        prev.map((x) =>
-          x.clientId === m.clientId ? { ...x, failed: false, pending: true, status: 'pending', uploading: Boolean(m.retryData?.file) && !uploaded } : x
-        )
-      );
-      if (m.retryData?.file && !uploaded) uploadAndSend(m);
-      else if (m.retryData?.file) {
-        postMessage(m.clientId, {
-          type: m.type,
-          text: m.retryData.caption,
-          media: m.media,
-          replyTo: m.retryData.replyToId,
-        });
-      } else postMessage(m.clientId, m.retryData.payload);
-    },
-    [uploadAndSend, postMessage]
-  );
+  const sendFile = useCallback((file, caption = '') => {
+    if (file) return queueMessage(caption, file);
+  }, [queueMessage]);
 
   // Photo/video captured from the Camera tab
   useEffect(() => {
@@ -473,7 +404,7 @@ export default function ChatScreen({ route, navigation }) {
   // ---------- Message actions ----------
   const deleteMessage = async (m, scope) => {
     if (m.failed || m.pending) {
-      setMessages((prev) => prev.filter((x) => x.clientId !== m.clientId));
+      outbox.discard(m);
       return;
     }
     try {
@@ -542,7 +473,7 @@ export default function ChatScreen({ route, navigation }) {
       const older = messages[i + 1];
       // In groups, show the sender name on the first message of each run
       const showName = !older || older.type === 'system' || String(older.sender) !== String(m.sender) || !isSameDay(m.createdAt, older.createdAt);
-      out.push({ kind: 'msg', key: m.clientId || String(m._id), m, showName });
+      out.push({ kind: 'msg', key: String(m._id), m, showName });
       if (!older || !isSameDay(m.createdAt, older.createdAt)) {
         out.push({ kind: 'day', key: `day_${m.createdAt}_${i}`, label: formatDayLabel(m.createdAt) });
       }
@@ -573,12 +504,12 @@ export default function ChatScreen({ route, navigation }) {
           nameOf={isGroup ? nameOf : null}
           onLongPress={onLongPress}
           onOpenMedia={openMedia}
-          onRetry={retry}
+          onRetry={outbox.retry}
           onReactPress={onLongPress}
         />
       );
     },
-    [user._id, peerName, isGroup, nameOf, onLongPress, openMedia, retry]
+    [user._id, peerName, isGroup, nameOf, onLongPress, openMedia, outbox]
   );
 
   // ---------- Header status ----------
@@ -691,6 +622,7 @@ export default function ChatScreen({ route, navigation }) {
             <FlatList
               data={items}
               inverted
+              maintainVisibleContentPosition={{ minIndexForVisible: 0, autoscrollToTopThreshold: 36 }}
               keyExtractor={(it) => it.key}
               renderItem={renderItem}
               onEndReached={loadOlder}
