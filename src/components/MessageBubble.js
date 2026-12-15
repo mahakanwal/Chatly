@@ -16,14 +16,15 @@ function mediaHeight(media) {
   return Math.max(140, Math.min(320, h));
 }
 
-function Meta({ message, isMine, overlay }) {
-  const color = overlay ? '#FFFFFF' : isMine ? colors.onAccentMuted : colors.textMuted;
+function Meta({ message, isMine, overlay, outside }) {
+  const onAccent = isMine && !overlay && !outside;
+  const color = overlay ? '#FFFFFF' : onAccent ? colors.onAccentMuted : colors.textMuted;
   return (
-    <View style={[styles.meta, overlay && styles.metaOverlay]}>
+    <View style={[styles.meta, overlay && styles.metaOverlay, outside && styles.metaOutside]}>
       <Text style={[styles.time, { color }]}>{formatTime(message.createdAt)}</Text>
       {isMine ? (
         <View style={{ marginLeft: 3 }}>
-          <Ticks status={message.failed ? 'failed' : message.status} onAccent={!overlay} />
+          <Ticks status={message.failed ? 'failed' : message.status} onAccent={onAccent} />
         </View>
       ) : null}
     </View>
@@ -190,26 +191,25 @@ function MessageBubble({ message, isMine, myId, peerName, senderName, senderColo
     );
   } else {
     body = (
-      <View style={styles.textRow}>
-        <Text style={[styles.text, { color: textColor }]} selectable={false}>
-          {m.text}
-        </Text>
-        <Meta message={m} isMine={isMine} />
-      </View>
+      <Text style={[styles.text, { color: textColor }]} selectable={false}>
+        {m.text}
+      </Text>
     );
   }
 
   const isMedia = !m.deleted && (m.type === 'image' || m.type === 'video');
+  const isText = !m.deleted && m.type === 'text';
 
   const grouped = groupReactions(m.reactions, myId);
   return (
     <View style={[styles.col, { alignItems: isMine ? 'flex-end' : 'flex-start' }]}>
-    <View style={[styles.row, { justifyContent: isMine ? 'flex-end' : 'flex-start' }]}>
+    <View style={[styles.row, isMine && styles.outgoing, isText && styles.textMessageRow]}>
       <Pressable
         onPress={handlePress}
         onLongPress={() => !m.pending && !uploading && onLongPress(m)}
         delayLongPress={300}
-        style={[bubbleStyle, isMedia && styles.mediaBubble]}
+        style={[bubbleStyle, isMedia && styles.mediaBubble, isText && styles.textBubble]}
+        hitSlop={isText ? 4 : undefined}
         accessibilityHint="Long press for options"
       >
         {senderName && !isMine ? (
@@ -221,6 +221,7 @@ function MessageBubble({ message, isMine, myId, peerName, senderName, senderColo
         <MomentQuote moment={m.momentRef} isMine={isMine} />
         {body}
       </Pressable>
+      {isText ? <Meta message={m} isMine={isMine} outside /> : null}
     </View>
     {isMine && m.failed ? (
       <Pressable onPress={() => onRetry(m)} style={styles.retry} accessibilityRole="button" hitSlop={6}>
@@ -254,6 +255,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 12,
     marginVertical: 4,
+  },
+  outgoing: { flexDirection: 'row-reverse' },
+  textMessageRow: {
+    alignSelf: 'stretch',
+    alignItems: 'flex-end',
+    gap: 6,
+  },
+  textBubble: {
+    flexShrink: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
   },
   bubble: {
     maxWidth: '82%',
@@ -295,6 +307,7 @@ const styles = StyleSheet.create({
     marginLeft: 10,
     marginTop: 2,
   },
+  metaOutside: { marginLeft: 0, marginTop: 0, marginBottom: 3 },
   metaOverlay: {
     position: 'absolute',
     right: 6,
