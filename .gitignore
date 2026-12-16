@@ -5,6 +5,17 @@ web-build/
 android/
 ios/
 .env
+.env.*
+!.env.example
+*.zip
+*.7z
+*.rar
+*.tar
+*.tar.gz
+*.tgz
+*.pem
+credentials.json
+*service-account*.json
 *.jks
 *.p8
 *.p12

@@ -63,7 +63,7 @@ async function start() {
     await cloudinary.api.ping();
     console.log('Cloudinary OK');
   } catch (e) {
-    console.error('Cloudinary FAILED:', (e.error && e.error.message) || e.message);
+    console.error('Cloudinary check failed:', e.http_code || 'request error');
   }
   // After a restart nobody is connected yet
   await User.updateMany({ online: true, isBot: false }, { $set: { online: false, lastSeen: new Date() } });
@@ -74,6 +74,6 @@ async function start() {
 }
 
 start().catch((err) => {
-  console.error('Failed to start:', err);
+  console.error('Failed to start:', err.name, err.code);
   process.exit(1);
 });

@@ -2,7 +2,12 @@ require('dotenv').config();
 
 // "twilio" = real SMS via Twilio Verify
 // "log"    = free testing mode: a real random code is generated and printed in the server logs
-const otpProvider = (process.env.OTP_PROVIDER || 'twilio').toLowerCase();
+const hosted = process.env.NODE_ENV === 'production' || process.env.RENDER === 'true';
+const requestedOtp = (process.env.OTP_PROVIDER || (hosted ? 'disabled' : 'twilio')).toLowerCase();
+const otpProvider = hosted && requestedOtp === 'log' ? 'disabled' : requestedOtp;
+if (!['disabled', 'twilio', 'whatsapp', 'log'].includes(otpProvider)) {
+  throw new Error('Invalid OTP_PROVIDER');
+}
 
 const required = [
   'MONGODB_URI',
@@ -25,6 +30,9 @@ if (otpProvider === 'whatsapp') {
 //   brevo  = Brevo HTTP API    (needs BREVO_API_KEY + MAIL_FROM)
 // HTTP APIs are used on purpose: Render's free plan blocks SMTP ports (25/465/587).
 const mailProvider = (process.env.MAIL_PROVIDER || 'log').toLowerCase();
+if (!['log', 'resend', 'brevo'].includes(mailProvider) || (hosted && mailProvider === 'log')) {
+  throw new Error('Set MAIL_PROVIDER to brevo or resend for hosted email verification.');
+}
 if (mailProvider === 'resend') required.push('RESEND_API_KEY', 'MAIL_FROM');
 if (mailProvider === 'brevo') required.push('BREVO_API_KEY', 'MAIL_FROM');
 
@@ -80,8 +88,8 @@ module.exports = {
     assistantName: process.env.AI_ASSISTANT_NAME || 'AI Assistant',
   },
   review: {
-    phone: process.env.REVIEW_PHONE || '',
-    code: process.env.REVIEW_CODE || '',
+    phone: hosted ? '' : process.env.REVIEW_PHONE || '',
+    code: hosted ? '' : process.env.REVIEW_CODE || '',
   },
   // Agora voice/video calls. App Certificate is only needed when the Agora project uses "Secure mode" (tokens).
   agora: {

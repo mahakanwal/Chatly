@@ -47,7 +47,7 @@ async function transcribe(url) {
     const result = await openai.audio.transcriptions.create({ file, model: ai.transcribeModel });
     return result.text || null;
   } catch (err) {
-    console.warn('Transcription failed:', err.message);
+    console.warn('Transcription failed:', err.status || 'request error');
     return null;
   }
 }
@@ -135,7 +135,7 @@ async function replyToUser(conversation, user) {
     const text = (completion.choices[0].message.content || '').trim() || 'Sorry, I could not generate a reply.';
     await createAndDispatch({ conversation, sender: bot, recipient: user, type: 'text', text });
   } catch (err) {
-    console.error('AI reply failed:', err.message);
+    console.error('AI reply failed:', err.status || 'request error');
     await createAndDispatch({
       conversation,
       sender: bot,

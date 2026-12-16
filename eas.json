@@ -8,8 +8,7 @@
       "developmentClient": true,
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL": "http://192.168.18.138:5000",
-        "EXPO_PUBLIC_AGORA_APP_ID": "afb43a356d744d339cafff4530923288"
+        "EXPO_PUBLIC_API_URL": "http://192.168.18.138:5000"
       },
       "channel": "development"
     },

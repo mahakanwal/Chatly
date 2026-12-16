@@ -33,8 +33,15 @@ const codeLimiter = makeLimiter(8, 'Too many code requests. Please try again in 
 
 const isReviewLogin = (phone) => Boolean(config.review.phone && config.review.code && phone === config.review.phone);
 
+function requirePhoneOtp(req, res, next) {
+  if (config.otpProvider === 'disabled') {
+    return res.status(503).json({ message: 'Phone login is disabled. Sign in with email or username.' });
+  }
+  next();
+}
+
 // POST /api/auth/send-otp { phone }
-router.post('/send-otp', otpLimiter, async (req, res) => {
+router.post('/send-otp', requirePhoneOtp, otpLimiter, async (req, res) => {
   const phone = toE164(req.body.phone);
   if (!phone) return res.status(400).json({ message: 'Enter a valid phone number with country code' });
 
@@ -50,7 +57,7 @@ router.post('/send-otp', otpLimiter, async (req, res) => {
 });
 
 // POST /api/auth/verify-otp { phone, code }
-router.post('/verify-otp', verifyLimiter, async (req, res) => {
+router.post('/verify-otp', requirePhoneOtp, verifyLimiter, async (req, res) => {
   const phone = toE164(req.body.phone);
   const code = String(req.body.code || '').trim();
   if (!phone || !/^\d{4,10}$/.test(code)) return res.status(400).json({ message: 'Invalid phone or code' });
