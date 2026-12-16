@@ -863,7 +863,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     ...Platform.select({
       web: {
-        outlineStyle: 'none',
         fieldSizing: 'content',
         overflowY: 'auto',
         // Keep the inset clickable and outside the textarea's scrolling area.

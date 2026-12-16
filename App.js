@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Notifications from 'expo-notifications';
@@ -41,6 +41,26 @@ import CommunityDetailScreen from './src/screens/CommunityDetailScreen';
 const Stack = createNativeStackNavigator();
 const Tabs = createBottomTabNavigator();
 const navigationRef = createNavigationContainerRef();
+
+// Web TextInputs render as inputs or textareas, including in modal portals.
+const webFocusStyles = `
+  @media (forced-colors: none) {
+    :focus-visible {
+      outline-color: ${colors.accent};
+    }
+    :focus:not(:focus-visible) {
+      outline: none;
+    }
+    input:not([type="checkbox"], [type="radio"]):focus,
+    textarea:focus {
+      outline: none;
+      caret-color: ${colors.accent};
+    }
+    input:focus::placeholder, textarea:focus::placeholder {
+      color: ${colors.textSecondary};
+    }
+  }
+`;
 
 const navTheme = {
   ...DarkTheme,
@@ -148,6 +168,7 @@ function RootNavigator() {
 export default function App() {
   return (
     <SafeAreaProvider>
+      {Platform.OS === 'web' && <style>{webFocusStyles}</style>}
       <AuthProvider>
         <SocketProvider>
           <CallProvider>
