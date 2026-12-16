@@ -13,6 +13,7 @@
       "channel": "development"
     },
     "preview": {
+      "environment": "preview",
       "distribution": "internal",
       "android": {
         "buildType": "apk"
@@ -23,6 +24,8 @@
       "channel": "preview"
     },
     "production": {
+      "environment": "production",
+      "android": { "buildType": "app-bundle" },
       "autoIncrement": true,
       "env": {
         "EXPO_PUBLIC_API_URL": "https://chatly-utce.onrender.com"

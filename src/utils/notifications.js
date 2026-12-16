@@ -24,7 +24,7 @@ export async function registerForPush() {
 
     // Skip quietly when FCM isn't configured (dev builds without google-services.json).
     // Push simply won't work until Firebase is set up; no need to spam the logs.
-    if (Platform.OS === 'android' && !Constants.expoConfig?.android?.googleServicesFile) {
+    if (Platform.OS === 'android' && !Constants.expoConfig?.extra?.androidPushConfigured) {
       return null;
     }
 
@@ -34,7 +34,8 @@ export async function registerForPush() {
         importance: Notifications.AndroidImportance.HIGH,
         vibrationPattern: [0, 200, 120, 200],
         lightColor: '#E8473F',
-      });    }
+      });
+    }
 
     let { status } = await Notifications.getPermissionsAsync();
     if (status !== 'granted') {

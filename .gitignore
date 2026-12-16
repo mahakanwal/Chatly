@@ -23,3 +23,7 @@ credentials.json
 *.mobileprovision
 *.keystore
 npm-debug.*
+
+**/google-services*.json
+**/*firebase-adminsdk*.json
+**/*service_account*.json

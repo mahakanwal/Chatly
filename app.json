@@ -80,6 +80,7 @@
       [
         "expo-notifications",
         {
+          "defaultChannel": "messages",
           "color": "#E8473F"
         }
       ],
