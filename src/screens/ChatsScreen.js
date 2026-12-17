@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -229,7 +229,7 @@ export default function ChatsScreen({ navigation }) {
         ) : null}
       </View>
 
-      <View style={styles.filterRow}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={styles.filterRow}>
         {FILTERS.map((f) => (
           <Pressable
             key={f.key}
@@ -238,10 +238,10 @@ export default function ChatsScreen({ navigation }) {
             accessibilityRole="button"
             accessibilityState={{ selected: filter === f.key }}
           >
-            <Text style={[styles.chipText, filter === f.key && styles.chipTextOn]}>{f.label}</Text>
+            <Text numberOfLines={1} style={[styles.chipText, filter === f.key && styles.chipTextOn]}>{f.label}</Text>
           </Pressable>
         ))}
-      </View>
+      </ScrollView>
 
       {!connected && !loading ? (
         <View style={styles.banner}>
@@ -337,22 +337,19 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   searchInput: { flex: 1, color: colors.text, fontSize: 15, marginLeft: 10, paddingVertical: 0 },
-  filterRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', paddingHorizontal: 18, paddingBottom: 4 },
+  filterRow: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 14, paddingBottom: 6 },
   chip: {
-    height: 34,
+    minHeight: 31,
     justifyContent: 'center',
     alignItems: 'center',
-    alignSelf: 'flex-start',
-    paddingHorizontal: 16,
+    paddingHorizontal: 9,
     borderRadius: 999,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
-    marginRight: 8,
-    marginBottom: 4,
   },
   chipOn: { backgroundColor: colors.accent, borderColor: colors.accent },
-  chipText: { color: colors.textSecondary, fontSize: 14, fontWeight: '600' },
+  chipText: { color: colors.textSecondary, fontSize: 12, fontWeight: '600' },
   chipTextOn: { color: '#FFFFFF' },
   banner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 6 },
   bannerText: { color: colors.textMuted, fontSize: 13, marginLeft: 8 },

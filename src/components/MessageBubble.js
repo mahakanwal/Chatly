@@ -111,7 +111,7 @@ function MessageBubble({ message, isMine, myId, peerName, senderName, senderColo
     const thumb = m.type === 'video' ? m.media?.thumbnail || m.media?.localThumb : m.media?.url;
     body = (
       <View>
-        <View style={[styles.mediaBox, { height: mediaHeight(m.media) }]}>
+        <View style={[styles.mediaBox, { aspectRatio: MEDIA_WIDTH / mediaHeight(m.media) }]}>
           {thumb ? (
             <Image source={{ uri: thumb }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} cachePolicy="memory-disk" />
           ) : (
@@ -203,7 +203,7 @@ function MessageBubble({ message, isMine, myId, peerName, senderName, senderColo
   const grouped = groupReactions(m.reactions, myId);
   return (
     <View style={[styles.col, { alignItems: isMine ? 'flex-end' : 'flex-start' }]}>
-    <View style={[styles.row, isMine && styles.outgoing, isText && styles.textMessageRow]}>
+    <View style={[styles.row, isMine && styles.outgoing, isMedia && styles.mediaRow, isText && styles.textMessageRow]}>
       <Pressable
         onPress={handlePress}
         onLongPress={() => !m.pending && !uploading && onLongPress(m)}
@@ -283,8 +283,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
+  mediaRow: { alignSelf: 'stretch' },
   mediaBubble: {
-    padding: 5,
+    width: MEDIA_WIDTH + 8,
+    paddingHorizontal: 4,
+    paddingVertical: 4,
+    overflow: 'hidden',
   },
   textRow: {
     flexDirection: 'row',
@@ -321,7 +325,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
   mediaBox: {
-    width: MEDIA_WIDTH,
+    width: '100%',
     borderRadius: 14,
     overflow: 'hidden',
     backgroundColor: '#15171A',
