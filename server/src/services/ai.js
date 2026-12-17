@@ -4,6 +4,7 @@ const User = require('../models/User');
 const Message = require('../models/Message');
 const { emitToUser } = require('../realtime');
 const { createAndDispatch } = require('./messages');
+const { visibleFilter } = require('./conversations');
 
 const ai = config.ai;
 const openai = new OpenAI({ apiKey: ai.apiKey, baseURL: ai.baseURL });
@@ -93,13 +94,7 @@ async function replyToUser(conversation, user) {
   emitToUser(user._id, 'typing', { conversationId: convId, userId: String(bot._id), isTyping: true });
 
   try {
-    const cleared = conversation.clearedAt && conversation.clearedAt.get(String(user._id));
-    const query = {
-      conversation: conversation._id,
-      deletedForEveryone: false,
-      deletedFor: { $ne: user._id },
-    };
-    if (cleared) query.createdAt = { $gt: cleared };
+    const query = { ...visibleFilter(conversation, user._id), deletedForEveryone: false };
 
     const recent = await Message.find(query).sort({ createdAt: -1 }).limit(HISTORY_LIMIT).lean();
     recent.reverse();

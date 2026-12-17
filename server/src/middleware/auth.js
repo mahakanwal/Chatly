@@ -2,12 +2,15 @@ const jwt = require('jsonwebtoken');
 const config = require('../config');
 const User = require('../models/User');
 
+// Parse the shared signing key once, but still verify every token and expiration.
+const signingKey = require('node:crypto').createSecretKey(Buffer.from(config.jwtSecret));
+
 function signToken(userId) {
-  return jwt.sign({ id: String(userId) }, config.jwtSecret, { expiresIn: config.jwtExpiresIn });
+  return jwt.sign({ id: String(userId) }, signingKey, { expiresIn: config.jwtExpiresIn });
 }
 
 function verifyToken(token) {
-  return jwt.verify(token, config.jwtSecret);
+  return jwt.verify(token, signingKey, { algorithms: ['HS256'] });
 }
 
 async function requireAuth(req, res, next) {
@@ -16,7 +19,13 @@ async function requireAuth(req, res, next) {
   if (!token) return res.status(401).json({ message: 'Not authenticated' });
   try {
     const { id } = verifyToken(token);
-    const user = await User.findById(id);
+    // Only message reads/sends use a plain profile. Account and settings routes need a document.
+    const messageRequest = req.baseUrl.endsWith('/conversations') &&
+      (req.method === 'GET' || req.method === 'POST') && /^\/[a-f0-9]{24}\/messages\/?$/i.test(req.path);
+    const query = User.findById(id);
+    const user = messageRequest
+      ? await query.select('name phone blocked isBot isDeleted').lean()
+      : await query;
     if (!user || user.isBot || user.isDeleted) return res.status(401).json({ message: 'Account not found' });
     req.user = user;
     next();

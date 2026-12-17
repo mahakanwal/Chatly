@@ -32,6 +32,8 @@ const conversationSchema = new Schema(
   { timestamps: true }
 );
 
+conversationSchema.index({ participants: 1, lastMessageAt: -1 });
+
 conversationSchema.statics.pairKeyFor = (a, b) => [String(a), String(b)].sort().join('_');
 
 module.exports = model('Conversation', conversationSchema);

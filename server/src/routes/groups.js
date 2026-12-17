@@ -6,7 +6,7 @@ const User = require('../models/User');
 const { singleFile } = require('../middleware/upload');
 const { uploadBuffer, destroy } = require('../services/storage');
 const { createGroupMessage } = require('../services/messages');
-const { shapeConversation, unreadCounts } = require('../services/conversations');
+const { shapeConversation, unreadForConversation } = require('../services/conversations');
 const { emitToUser } = require('../realtime');
 
 const MAX_MEMBERS = 256;
@@ -43,7 +43,7 @@ function notifyMembers(conv, extraIds = []) {
 
 async function respond(conv, req, res, status = 200) {
   const fresh = await Conversation.findById(conv._id).populate('participants').populate('lastMessage');
-  res.status(status).json({ conversation: await shapeConversation(fresh, req.user, await unreadCounts(req.user._id)) });
+  res.status(status).json({ conversation: await shapeConversation(fresh, req.user, await unreadForConversation(fresh, req.user._id)) });
 }
 
 /** Valid, existing, non-bot users from a list of ids (excluding me). */

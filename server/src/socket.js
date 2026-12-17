@@ -134,7 +134,7 @@ function initSocket(io) {
     try {
       const token = socket.handshake.auth && socket.handshake.auth.token;
       const { id } = verifyToken(token);
-      const user = await User.findById(id).select('_id name isBot isDeleted');
+      const user = await User.findById(id).select('_id isBot isDeleted').lean();
       if (!user || user.isBot || user.isDeleted) return next(new Error('unauthorized'));
       socket.data.userId = String(user._id);
       next();

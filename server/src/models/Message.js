@@ -78,6 +78,8 @@ const messageSchema = new Schema(
 );
 
 messageSchema.index({ conversation: 1, createdAt: -1 });
+messageSchema.index({ conversation: 1, createdAt: -1, _id: -1 });
+messageSchema.index({ recipient: 1, seenAt: 1, deletedForEveryone: 1, conversation: 1 });
 // Older releases could write duplicate IDs. Index new sends without rewriting history.
 messageSchema.index(
   { conversation: 1, sender: 1, clientId: 1 },

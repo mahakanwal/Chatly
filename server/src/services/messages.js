@@ -104,7 +104,7 @@ async function saveMessage(fields) {
     ] },
     { $set: { lastMessage: doc._id, lastMessageAt: doc.createdAt } }
   );
-  await doc.populate('replyTo', REPLY_FIELDS);
+  if (doc.replyTo) await doc.populate('replyTo', REPLY_FIELDS);
   return { message: serialize(doc), created };
 }
 
@@ -143,7 +143,7 @@ async function createAndDispatch({ conversation, sender, recipient, type = 'text
   if (!recipient.isBot) emitToUser(recipient._id, 'message:new', payload);
 
   if (!recipient.isBot && !recipientOnline) {
-    const fresh = await User.findById(recipient._id).select('pushTokens notifyMessages');
+    const fresh = await User.findById(recipient._id).select('pushTokens notifyMessages').lean();
     if (fresh && fresh.notifyMessages !== false) {
       sendPush(fresh, {
         title: sender.name || sender.phone,
@@ -191,9 +191,10 @@ async function createGroupMessage({ conversation, sender, type = 'text', text = 
   members.forEach((id) => emitToUser(id, 'message:new', payload));
 
   if (!system) {
-    const offline = others.filter((id) => !onlineOthers.includes(id));
+    const online = new Set(onlineOthers);
+    const offline = others.filter((id) => !online.has(id));
     if (offline.length) {
-      const users = await User.find({ _id: { $in: offline } }).select('pushTokens notifyGroups');
+      const users = await User.find({ _id: { $in: offline } }).select('pushTokens notifyGroups').lean();
       users.forEach((u) => {
         if (u.notifyGroups === false) return;
         sendPush(u, {

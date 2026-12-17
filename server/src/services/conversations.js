@@ -6,13 +6,15 @@ const { serialize } = require('./messages');
 /** Messages of a conversation the user is allowed to see (respects "clear chat" and join date). */
 function visibleFilter(conv, userId) {
   const filter = { conversation: conv._id, deletedFor: { $ne: userId } };
-  const cleared = conv.clearedAt && conv.clearedAt.get && conv.clearedAt.get(String(userId));
+  // Mongoose documents use Map, lean queries return ordinary objects.
+  const key = String(userId);
+  const cleared = conv.clearedAt instanceof Map ? conv.clearedAt.get(key) : conv.clearedAt?.[key];
   if (cleared) filter.createdAt = { $gt: cleared };
   return filter;
 }
 
 /** conversationId -> unread count for the user (one-to-one chats and groups). */
-async function unreadCounts(userId) {
+async function unreadCounts(userId, conversations) {
   const me = new Types.ObjectId(String(userId));
   const map = {};
 
@@ -24,21 +26,37 @@ async function unreadCounts(userId) {
     map[String(r._id)] = r.count;
   });
 
-  const groups = await Conversation.find({ participants: me, isGroup: true }).select('_id clearedAt');
-  await Promise.all(
-    groups.map(async (g) => {
-      const filter = {
-        ...visibleFilter(g, me),
+  const groups = conversations
+    ? conversations.filter((c) => c.isGroup)
+    : await Conversation.find({ participants: me, isGroup: true }).select('_id clearedAt').lean();
+  // Batch counts while preserving each group's join / clear boundary.
+  for (let i = 0; i < groups.length; i += 100) {
+    const filters = groups.slice(i, i + 100).map((g) => visibleFilter(g, me));
+    const counts = await Message.aggregate([
+      { $match: {
+        $or: filters,
         sender: { $ne: me },
         'readBy.user': { $ne: me },
         type: { $ne: 'system' },
         deletedForEveryone: false,
-      };
-      const count = await Message.countDocuments(filter);
-      if (count) map[String(g._id)] = count;
-    })
-  );
+      } },
+      { $group: { _id: '$conversation', count: { $sum: 1 } } },
+    ]);
+    for (const row of counts) map[String(row._id)] = row.count;
+  }
   return map;
+}
+
+// A single chat refresh should not count unread messages across every other chat.
+async function unreadForConversation(conv, userId) {
+  const filter = conv.isGroup ? {
+    ...visibleFilter(conv, userId),
+    sender: { $ne: userId },
+    'readBy.user': { $ne: userId },
+    type: { $ne: 'system' },
+    deletedForEveryone: false,
+  } : { conversation: conv._id, recipient: userId, seenAt: null, deletedForEveryone: false };
+  return { [String(conv._id)]: await Message.countDocuments(filter) };
 }
 
 function publicUser(u) {
@@ -106,4 +124,4 @@ async function shapeConversation(conv, me, unreadMap) {
   };
 }
 
-module.exports = { visibleFilter, unreadCounts, shapeConversation };
+module.exports = { visibleFilter, unreadCounts, unreadForConversation, shapeConversation };

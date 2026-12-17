@@ -5,15 +5,16 @@ const Message = require('../models/Message');
 const User = require('../models/User');
 const { serialize, createAndDispatch, createGroupMessage, REPLY_FIELDS } = require('../services/messages');
 const { getBotUser, replyToUser } = require('../services/ai');
-const { shapeConversation, unreadCounts, visibleFilter } = require('../services/conversations');
+const { shapeConversation, unreadCounts, unreadForConversation, visibleFilter } = require('../services/conversations');
 
 /** Loads a conversation the current user belongs to, or sends 404. */
-async function loadConversation(req, res) {
+async function loadConversation(req, res, fields) {
   if (!mongoose.isValidObjectId(req.params.id)) {
     res.status(404).json({ message: 'Chat not found' });
     return null;
   }
-  const conv = await Conversation.findOne({ _id: req.params.id, participants: req.user._id });
+  const query = Conversation.findOne({ _id: req.params.id, participants: req.user._id });
+  const conv = fields ? await query.select(fields).lean() : await query;
   if (!conv) {
     res.status(404).json({ message: 'Chat not found' });
     return null;
@@ -36,9 +37,11 @@ async function findOrCreatePair(me, other, isAI = false) {
 }
 
 async function respondWith(conv, req, res) {
-  await conv.populate('participants');
-  await conv.populate('lastMessage');
-  res.json({ conversation: await shapeConversation(conv, req.user, await unreadCounts(req.user._id)) });
+  const [unread] = await Promise.all([
+    unreadForConversation(conv, req.user._id),
+    conv.populate([{ path: 'participants' }, { path: 'lastMessage' }]),
+  ]);
+  res.json({ conversation: await shapeConversation(conv, req.user, unread) });
 }
 
 // GET /api/conversations
@@ -48,7 +51,7 @@ router.get('/', async (req, res) => {
   await findOrCreatePair(me, bot, true); // AI chat always exists
 
   const convs = await Conversation.find({ participants: me._id }).sort({ lastMessageAt: -1 }).populate('participants').populate('lastMessage');
-  const unreadMap = await unreadCounts(me._id);
+  const unreadMap = await unreadCounts(me._id, convs);
 
   const list = [];
   for (const conv of convs) {
@@ -102,7 +105,7 @@ router.get('/:id', async (req, res) => {
 
 // GET /api/conversations/:id/messages?before=ISODate&limit=40
 router.get('/:id/messages', async (req, res) => {
-  const conv = await loadConversation(req, res);
+  const conv = await loadConversation(req, res, 'clearedAt');
   if (!conv) return;
   const limit = Math.max(1, Math.min(parseInt(req.query.limit, 10) || 40, 100));
   const filter = visibleFilter(conv, req.user._id);
@@ -116,22 +119,22 @@ router.get('/:id/messages', async (req, res) => {
       }
     }
   }
-  const messages = await Message.find(filter).sort({ createdAt: -1, _id: -1 }).limit(limit + 1).populate('replyTo', REPLY_FIELDS);
+  const messages = await Message.find(filter).sort({ createdAt: -1, _id: -1 }).limit(limit + 1).populate('replyTo', REPLY_FIELDS).lean();
   res.json({ messages: messages.slice(0, limit).map(serialize), hasMore: messages.length > limit });
 });
 
 // GET /api/conversations/:id/media -> shared photos & videos
 router.get('/:id/media', async (req, res) => {
-  const conv = await loadConversation(req, res);
+  const conv = await loadConversation(req, res, 'clearedAt');
   if (!conv) return;
   const filter = { ...visibleFilter(conv, req.user._id), deletedForEveryone: false, type: { $in: ['image', 'video'] } };
-  const messages = await Message.find(filter).sort({ createdAt: -1 }).limit(60);
+  const messages = await Message.find(filter).sort({ createdAt: -1 }).limit(60).lean();
   res.json({ messages: messages.map(serialize) });
 });
 
 // POST /api/conversations/:id/messages { type, text, media, replyTo, clientId, momentRef? }
 router.post('/:id/messages', async (req, res) => {
-  const conv = await loadConversation(req, res);
+  const conv = await loadConversation(req, res, 'participants isGroup admins onlyAdminsCanSend name clearedAt');
   if (!conv) return;
 
   const type = ['text', 'image', 'video', 'audio', 'document'].includes(req.body.type) ? req.body.type : 'text';
@@ -161,7 +164,7 @@ router.post('/:id/messages', async (req, res) => {
 
   // ---------- One-to-one ----------
   const recipientId = conv.participants.find((p) => String(p) !== String(req.user._id));
-  const recipient = await User.findById(recipientId);
+  const recipient = await User.findById(recipientId).select('isDeleted isBot blocked').lean();
   if (!recipient || recipient.isDeleted) return res.status(410).json({ message: 'This account has been deleted' });
   if ((req.user.blocked || []).some((id) => String(id) === String(recipient._id))) {
     return res.status(403).json({ message: 'Unblock this contact to send a message' });
