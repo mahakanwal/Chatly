@@ -585,7 +585,6 @@ export default function ChatScreen({ route, navigation }) {
             </Pressable>
           </View>
         ) : null}
-        <RoundButton icon="ellipsis-vertical" onPress={openInfo} size={42} iconSize={20} accessibilityLabel="Chat options" />
       </View>
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
