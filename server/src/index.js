@@ -70,8 +70,7 @@ async function start() {
   await getBotUser();
   startMomentCleanup();
   console.log(config.agora.appId ? `Agora calls: ON (${config.agora.appCertificate ? 'token mode' : 'testing mode, no token'})` : 'Agora calls: AGORA_APP_ID not set on the server (app falls back to its own App ID)');
-  // Leave room for reconnects and short bursts while the event loop is busy.
-  server.listen({ port: config.port, backlog: 2048 }, () => console.log(`API running on port ${config.port}`));
+  server.listen(config.port, () => console.log(`API running on port ${config.port}`));
 }
 
 start().catch((err) => {
