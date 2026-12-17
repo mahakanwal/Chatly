@@ -106,8 +106,9 @@ export default function SettingsScreen({ navigation }) {
       value={Boolean(value)}
       onValueChange={(v) => toggleSetting(key, v)}
       disabled={busyKey === key}
-      trackColor={{ false: colors.raisedHigh, true: colors.accentSoft }}
-      thumbColor={value ? colors.accent : colors.textMuted}
+      trackColor={{ false: colors.raisedHigh, true: colors.accent }}
+      thumbColor={value ? colors.onAccent : colors.textMuted}
+      {...(Platform.OS === 'web' && { activeThumbColor: colors.onAccent })}
     />
   );
 
