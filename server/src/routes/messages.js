@@ -8,6 +8,24 @@ const { visibleFilter } = require('../services/conversations');
 
 const DELETE_FOR_EVERYONE_WINDOW_MS = 48 * 60 * 60 * 1000;
 
+const Report = require('../models/Report');
+const { rateLimit } = require('express-rate-limit');
+router.post('/:id/report', rateLimit({ windowMs: 60000, limit: 10, keyGenerator: req => String(req.user._id) }), async (req, res) => {
+  if (process.env.ADMIN_ENABLED !== 'true') return res.status(503).json({ message: 'Reporting is not enabled yet.' });
+  const me = req.user._id;
+  const missing = () => res.status(404).json({ message: 'Message unavailable' });
+  if (!mongoose.isObjectIdOrHexString(req.params.id)) return missing();
+  const msg = await Message.findById(req.params.id).lean();
+  if (!msg || String(msg.sender) === String(me) || msg.type === 'system' || msg.viewOnce || msg.deletedForEveryone) return missing();
+  const conv = await Conversation.findOne({ _id: msg.conversation, participants: me }).select('isGroup clearedAt').lean();
+  if (!conv || (!conv.isGroup && String(msg.recipient) !== String(me))) return missing();
+  if (!await Message.exists({ ...visibleFilter(conv, me), _id: msg._id, deletedForEveryone: false })) return missing();
+  const key = { reporter: me, message: msg._id };
+  await Report.updateOne(key, { $setOnInsert: { ...key, reported: msg.sender, conversation: msg.conversation,
+    reason: 'Suspicious message', status: 'open', evidence: { type: msg.type, text: msg.text, sent: msg.createdAt } } }, { upsert: true });
+  res.json({ ok: true });
+});
+
 // DELETE /api/messages/:id?scope=me|everyone
 router.delete('/:id', async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: 'Message not found' });

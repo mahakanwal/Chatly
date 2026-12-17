@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chatly | Safety console</title><link rel="stylesheet" href="/admin/style.css"><script defer src="/admin/app.js"></script><script defer src="/admin/ui.js"></script></head>
+<body>
+<header><strong><i></i>Chatly</strong><span>Admin</span><button id="theme">Dark mode</button><button id="exit" hidden>Sign out</button></header>
+<p id="error" role="alert"></p>
+<form id="login" hidden class="panel">
+<small>OWNER ACCESS</small><h1>Welcome back</h1>
+<label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+<label>Authenticator code<input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="6 digits" required></label>
+<button class="primary">Sign in</button>
+</form>
+<main hidden><nav><button>Overview</button><button>Accounts</button><button>Reports</button><button>Alerts</button><button>Audit log</button></nav>
+<div class="row"><h1 id="title"></h1><button id="refresh">Refresh</button></div>
+<section id="view"></section></main>
+<dialog><form id="decision"><h2></h2><p></p><label>Reason<input name="reason" maxlength="300" required></label>
+<div class="row"><button type="button" id="cancel">Cancel</button><button class="primary">Confirm</button></div></form></dialog>
+</body></html>

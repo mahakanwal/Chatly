@@ -86,4 +86,5 @@ messageSchema.index(
   { unique: true, partialFilterExpression: { deduplicated: true } }
 );
 
+messageSchema.index({ createdAt: -1, sender: 1, type: 1 });
 module.exports = model('Message', messageSchema);

@@ -455,6 +455,21 @@ export default function ChatScreen({ route, navigation }) {
       });
     }
     if (!m.deleted && m.text) opts.push({ label: 'Copy', icon: 'copy', onPress: () => Clipboard.setStringAsync(m.text) });
+    if (m.canReport && !mine && !isAI && !m.viewOnce && !m.deleted && !m.pending && !m.failed && m.type !== 'system') {
+      opts.push({ label: 'Report message', icon: 'flag', onPress: () => {
+        const notice = 'Share this message text or caption and sender ID with Chatly moderation? No other messages or media will be shared.';
+        const notify = (text) => Platform.OS === 'web' ? window.alert(text) : Alert.alert('Report message', text);
+        const sendReport = async () => {
+          try {
+            await api(`/messages/${m._id}/report`, { method: 'POST', body: {} });
+            notify('Report sent for review.');
+          } catch (err) { notify(err.message); }
+        };
+        if (Platform.OS === 'web') {
+          if (window.confirm(notice)) sendReport();
+        } else Alert.alert('Report message', notice, [{ text: 'Cancel' }, { text: 'Report', onPress: sendReport }]);
+      } });
+    }
     opts.push({ label: 'Delete for me', icon: 'trash', destructive: true, onPress: () => deleteMessage(m, 'me') });
     if (mine && !m.deleted && !m.failed && !isAI && Date.now() - new Date(m.createdAt).getTime() < DELETE_WINDOW_MS) {
       opts.push({ label: 'Delete for everyone', icon: 'trash-bin', destructive: true, onPress: () => deleteMessage(m, 'everyone') });

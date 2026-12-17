@@ -78,6 +78,7 @@ router.post('/verify-otp', requirePhoneOtp, verifyLimiter, async (req, res) => {
   let user = await User.findOne({ phone });
   if (!user) user = await User.create({ phone });
 
+  if (require('../services/moderation').restricted(user)) return res.status(403).json({ message: 'Account restricted' });
   res.json({
     token: signToken(user._id),
     user: user.toSelf(),
@@ -174,6 +175,7 @@ router.post('/login', loginLimiter, async (req, res) => {
   const ok = Boolean(user && !user.isDeleted && user.passwordHash && (await verifyPassword(password, user.passwordHash)));
   if (!ok) return res.status(401).json({ message: 'Incorrect email/username or password' });
 
+  if (require('../services/moderation').restricted(user)) return res.status(403).json({ message: 'Account restricted' });
   res.json({ token: signToken(user._id), user: user.toSelf(), isNewUser: !user.name });
 });
 
@@ -207,6 +209,7 @@ router.post('/reset-password', verifyLimiter, async (req, res) => {
   user.passwordHash = await hashPassword(password);
   user.emailVerified = true;
   await user.save();
+  if (require('../services/moderation').restricted(user)) return res.status(403).json({ message: 'Account restricted' });
   res.json({ token: signToken(user._id), user: user.toSelf(), isNewUser: !user.name });
 });
 

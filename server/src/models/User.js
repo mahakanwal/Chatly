@@ -19,6 +19,8 @@ const userSchema = new Schema(
     blocked: [{ type: Schema.Types.ObjectId, ref: 'User' }],
     // Chats the user starred for the Favourites filter on the Chats screen
     favourites: [{ type: Schema.Types.ObjectId, ref: 'Conversation' }],
+    banned: Boolean,
+    suspendedUntil: Date,
     isDeleted: { type: Boolean, default: false },
 
     // ---------- Settings ----------

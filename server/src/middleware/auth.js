@@ -24,9 +24,9 @@ async function requireAuth(req, res, next) {
       (req.method === 'GET' || req.method === 'POST') && /^\/[a-f0-9]{24}\/messages\/?$/i.test(req.path);
     const query = User.findById(id);
     const user = messageRequest
-      ? await query.select('name phone blocked isBot isDeleted').lean()
+      ? await query.select('name phone createdAt blocked isBot isDeleted banned suspendedUntil').lean()
       : await query;
-    if (!user || user.isBot || user.isDeleted) return res.status(401).json({ message: 'Account not found' });
+    if (!user || user.isBot || user.isDeleted || require('../services/moderation').restricted(user)) return res.status(401).json({ message: 'Account not found' });
     req.user = user;
     next();
   } catch {

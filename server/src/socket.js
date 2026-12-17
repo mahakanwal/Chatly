@@ -134,8 +134,8 @@ function initSocket(io) {
     try {
       const token = socket.handshake.auth && socket.handshake.auth.token;
       const { id } = verifyToken(token);
-      const user = await User.findById(id).select('_id isBot isDeleted').lean();
-      if (!user || user.isBot || user.isDeleted) return next(new Error('unauthorized'));
+      const user = await User.findById(id).select('_id isBot isDeleted banned suspendedUntil').lean();
+      if (!user || user.isBot || user.isDeleted || require('./services/moderation').restricted(user)) return next(new Error('unauthorized'));
       socket.data.userId = String(user._id);
       next();
     } catch {

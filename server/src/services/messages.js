@@ -64,6 +64,7 @@ function serialize(msg) {
     text: deleted || hidden ? '' : m.text,
     media: deleted || hidden ? null : m.media,
     viewOnce: Boolean(m.viewOnce),
+    canReport: process.env.ADMIN_ENABLED === 'true' && !deleted && !hidden && m.type !== 'system',
     viewedOnceBy: (m.viewedOnceBy || []).map((v) => String(v.user || v)),
     replyTo: deleted ? null : serializeReply(m.replyTo),
     momentRef: deleted ? null : m.momentRef || null,
@@ -79,7 +80,7 @@ function serialize(msg) {
 }
 
 // A retry can race the original request, or refer to a send from an older release.
-async function saveMessage(fields) {
+async function saveMessage(fields, author) {
   const { conversation, sender, clientId } = fields;
   const key = { conversation, sender, clientId };
   let doc = clientId && await Message.findOne(key);
@@ -88,6 +89,7 @@ async function saveMessage(fields) {
     try {
       doc = await Message.create({ ...fields, deduplicated: clientId ? true : undefined });
       created = true;
+      require('./moderation').observe(doc, author);
     } catch (err) {
       if (!clientId || err.code !== 11000 || !err.keyPattern?.clientId) throw err;
       doc = await Message.findOne(key);
@@ -134,7 +136,7 @@ async function createAndDispatch({ conversation, sender, recipient, type = 'text
     status,
     deliveredAt: status !== 'sent' ? now : undefined,
     seenAt: status === 'seen' ? now : undefined,
-  });
+  }, sender);
 
   if (!result.created) return result;
   const payload = result.message;
@@ -184,7 +186,7 @@ async function createGroupMessage({ conversation, sender, type = 'text', text = 
     deliveredTo: onlineOthers,
     deliveredAt: status !== 'sent' ? now : undefined,
     readBy: system ? members.map((id) => ({ user: id, at: now })) : [],
-  });
+  }, sender);
 
   if (!result.created) return result;
   const payload = result.message;

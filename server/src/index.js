@@ -16,6 +16,7 @@ const { startMomentCleanup } = require('./services/moments');
 const app = express();
 app.set('trust proxy', 1); // Render / Railway sit behind a proxy
 app.use(helmet());
+if (process.env.ADMIN_ENABLED === 'true') app.use('/admin', require('./routes/admin'));
 app.use(cors());
 app.use(express.json({ limit: '2mb' }));
 
