@@ -547,7 +547,6 @@ export default function ChatScreen({ route, navigation }) {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      <ChatBackground />
       {/* Header */}
       <View style={styles.header}>
         <RoundButton icon="arrow-back" onPress={() => navigation.goBack()} size={42} accessibilityLabel="Back" />
@@ -591,7 +590,8 @@ export default function ChatScreen({ route, navigation }) {
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         {/* Messages */}
-        <View style={{ flex: 1 }}>
+        <View style={{ flex: 1, backgroundColor: colors.chatBg }}>
+          <ChatBackground />
           {loading ? (
             <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />
           ) : messages.length === 0 ? (
@@ -778,8 +778,9 @@ export default function ChatScreen({ route, navigation }) {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.chatBg },
+  safe: { flex: 1, backgroundColor: colors.bg },
   header: {
+    backgroundColor: colors.bg,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 14,
@@ -830,6 +831,7 @@ const styles = StyleSheet.create({
   replyName: { color: colors.accent, fontSize: 13, fontWeight: '700' },
   replyText: { color: colors.textSecondary, fontSize: 13, marginTop: 2 },
   composer: {
+    backgroundColor: colors.bg,
     flexDirection: 'row',
     alignItems: 'flex-end',
     paddingHorizontal: 12,
