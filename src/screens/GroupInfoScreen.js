@@ -7,9 +7,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { createThemeStyles } from '../context/ThemeContext';
 import { api, uploadFile } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { useSocket, useSocketEvent } from '../context/SocketContext';
+import { useSocketEvent } from '../context/SocketContext';
 import ScreenHeader from '../components/ScreenHeader';
 import Avatar from '../components/Avatar';
+import ClearChatButton from '../components/ClearChatButton';
 import PrimaryButton from '../components/PrimaryButton';
 import ActionSheet from '../components/ActionSheet';
 import { captureFromCamera, pickFromLibrary } from '../utils/pickers';
@@ -21,7 +22,6 @@ export default function GroupInfoScreen({ route, navigation }) {
   const { colors, raised, styles } = useStyles();
   const { conversationId } = route.params;
   const { user } = useAuth();
-  const { outbox } = useSocket();
   const [conv, setConv] = useState(route.params.conversation || null);
   const [media, setMedia] = useState([]);
   const [busy, setBusy] = useState(false);
@@ -164,20 +164,6 @@ export default function GroupInfoScreen({ route, navigation }) {
     return opts;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [memberSheet, isAdmin, admins, conversationId]);
-
-  const clearChat = () =>
-    Alert.alert('Clear this chat?', 'Messages will be removed from this device only. Other members will still see them.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Clear chat',
-        style: 'destructive',
-        onPress: async () => {
-          const res = await run(() => api(`/conversations/${conversationId}/messages`, { method: 'DELETE' }), 'Could not clear chat');
-          if (res) await outbox.clear(conversationId);
-          if (res) navigation.goBack();
-        },
-      },
-    ]);
 
   const exitGroup = () =>
     Alert.alert(`Exit "${conv?.group?.name}"?`, 'You will stop getting messages from this group.', [
@@ -337,7 +323,7 @@ export default function GroupInfoScreen({ route, navigation }) {
           })}
         </View>
 
-        <PrimaryButton title="Clear chat" variant="danger" onPress={clearChat} disabled={busy} style={{ marginHorizontal: 16, marginTop: 8 }} />
+        <ClearChatButton conversationId={conversationId} navigation={navigation} disabled={busy} />
         <PrimaryButton title="Exit group" variant="danger" onPress={exitGroup} disabled={busy} style={{ marginHorizontal: 16, marginTop: 12 }} />
       </ScrollView>
 

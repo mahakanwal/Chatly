@@ -8,6 +8,7 @@ import { api } from '../api/client';
 import { useSocket } from '../context/SocketContext';
 import ScreenHeader from '../components/ScreenHeader';
 import Avatar from '../components/Avatar';
+import ClearChatButton from '../components/ClearChatButton';
 import PrimaryButton from '../components/PrimaryButton';
 import { formatLastSeen } from '../utils/format';
 
@@ -16,10 +17,9 @@ const TILE = (Dimensions.get('window').width - 32 - 12) / 3;
 export default function ContactInfoScreen({ route, navigation }) {
   const { colors, raised, styles } = useStyles();
   const { conversationId, conversation } = route.params;
-  const { presence, outbox } = useSocket();
+  const { presence } = useSocket();
   const [peer, setPeer] = useState(conversation.peer);
   const [media, setMedia] = useState([]);
-  const [clearing, setClearing] = useState(false);
   const [blocked, setBlocked] = useState(Boolean(conversation.blockedByMe));
   const [busy, setBusy] = useState(false);
   const isAI = conversation.isAI;
@@ -41,27 +41,6 @@ export default function ContactInfoScreen({ route, navigation }) {
   const p = presence[peer._id];
   const hidden = p ? Boolean(p.hidden) : Boolean(peer.lastSeenHidden);
   const status = isAI ? 'AI assistant' : hidden ? '' : p?.online ? 'online' : formatLastSeen(p?.lastSeen || peer.lastSeen);
-
-  const clearChat = () => {
-    Alert.alert('Clear this chat?', 'Messages will be removed from this device only. The other person will still see them.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Clear chat',
-        style: 'destructive',
-        onPress: async () => {
-          setClearing(true);
-          try {
-            await api(`/conversations/${conversationId}/messages`, { method: 'DELETE' });
-            await outbox.clear(conversationId);
-            navigation.goBack();
-          } catch (err) {
-            Alert.alert('Could not clear chat', err.message);
-            setClearing(false);
-          }
-        },
-      },
-    ]);
-  };
 
   const toggleBlock = async () => {
     setBusy(true);
@@ -157,7 +136,7 @@ export default function ContactInfoScreen({ route, navigation }) {
           )}
         </View>
 
-        <PrimaryButton title="Clear chat" variant="danger" onPress={clearChat} loading={clearing} style={{ marginHorizontal: 16, marginTop: 8 }} />
+        <ClearChatButton conversationId={conversationId} navigation={navigation} disabled={busy} />
         {!isAI && !peer.isDeleted ? (
           <>
             <PrimaryButton
