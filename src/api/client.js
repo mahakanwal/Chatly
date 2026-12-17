@@ -51,8 +51,14 @@ export async function api(path, { method = 'GET', body, timeout } = {}) {
       signal: controller?.signal,
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
-  } catch {
-    throw new ApiError('No internet connection. Please try again.', 0);
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      throw new ApiError('Chatly took too long to respond. Please try again.', 0);
+    }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      throw new ApiError('Your device is offline. Check Wi-Fi or mobile data.', 0);
+    }
+    throw new ApiError('Could not reach Chatly. Wait a minute and try again.', 0);
   } finally {
     if (timer) clearTimeout(timer);
   }
