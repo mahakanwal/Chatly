@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, raised } from '../theme';
+import { createThemeStyles } from '../context/ThemeContext';
 import { api, uploadFile } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useSocket, useSocketEvent } from '../context/SocketContext';
@@ -18,6 +18,7 @@ import { formatDayLabel } from '../utils/format';
 const TILE = (Dimensions.get('window').width - 32 - 12) / 3;
 
 export default function GroupInfoScreen({ route, navigation }) {
+  const { colors, raised, styles } = useStyles();
   const { conversationId } = route.params;
   const { user } = useAuth();
   const { outbox } = useSocket();
@@ -373,7 +374,7 @@ export default function GroupInfoScreen({ route, navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   top: { alignItems: 'center', paddingVertical: 16 },
   groupAvatar: {
@@ -441,4 +442,4 @@ const styles = StyleSheet.create({
   modalBtn: { paddingHorizontal: 14, paddingVertical: 8, marginLeft: 8, minWidth: 60, alignItems: 'center' },
   modalCancel: { color: colors.textSecondary, fontSize: 15, fontWeight: '600' },
   modalSave: { color: colors.accent, fontSize: 15, fontWeight: '700' },
-});
+}));

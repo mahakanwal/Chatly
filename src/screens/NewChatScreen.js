@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, raised } from '../theme';
+import { createThemeStyles } from '../context/ThemeContext';
 import { api } from '../api/client';
 import { useSocket } from '../context/SocketContext';
 import ScreenHeader from '../components/ScreenHeader';
@@ -10,6 +10,7 @@ import Avatar from '../components/Avatar';
 
 /** Find people by @username (starts with) or by a full phone number. */
 export default function NewChatScreen({ navigation }) {
+  const { colors, raised, styles } = useStyles();
   const { seedPresence } = useSocket();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState([]);
@@ -129,7 +130,7 @@ export default function NewChatScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   section: {
     color: colors.textMuted,
@@ -169,4 +170,4 @@ const styles = StyleSheet.create({
   name: { color: colors.text, fontSize: 16, fontWeight: '700' },
   about: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
   emptyText: { color: colors.textMuted, fontSize: 14, textAlign: 'center', marginTop: 24, marginHorizontal: 32, lineHeight: 20 },
-});
+}));

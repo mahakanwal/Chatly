@@ -1,9 +1,10 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors } from '../theme';
+import { createThemeStyles } from '../context/ThemeContext';
 import RoundButton from './RoundButton';
 
 export default function ScreenHeader({ title, onBack, right }) {
+  const { styles } = useStyles();
   return (
     <View style={styles.header}>
       {onBack ? <RoundButton icon="arrow-back" onPress={onBack} size={42} accessibilityLabel="Back" /> : null}
@@ -15,7 +16,7 @@ export default function ScreenHeader({ title, onBack, right }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -30,4 +31,4 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     marginLeft: 14,
   },
-});
+}));

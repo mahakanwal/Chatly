@@ -3,13 +3,14 @@ import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import { colors, raised, raisedSoft } from '../theme';
+import { createThemeStyles } from '../context/ThemeContext';
 
 /**
  * Bottom bar from the reference: raised round buttons.
  * Chats | Moments | Calls | Camera (capture and send) | AI Assistant | Settings
  */
 export default function TabBar({ state, navigation }) {
+  const { colors, raised, styles } = useStyles();
   const insets = useSafeAreaInsets();
   const current = state.routes[state.index].name;
 
@@ -65,7 +66,7 @@ export default function TabBar({ state, navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemeStyles(({ colors, raisedSoft }) => StyleSheet.create({
   outer: {
     backgroundColor: colors.bg,
     paddingHorizontal: 16,
@@ -93,4 +94,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
     ...raisedSoft,
   },
-});
+}));

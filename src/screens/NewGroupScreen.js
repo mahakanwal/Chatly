@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Pressable, Sc
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Contacts from 'expo-contacts';
-import { colors, raised } from '../theme';
+import { createThemeStyles } from '../context/ThemeContext';
 import { api, uploadFile } from '../api/client';
 import ScreenHeader from '../components/ScreenHeader';
 import Avatar from '../components/Avatar';
@@ -17,6 +17,7 @@ import { captureFromCamera, pickFromLibrary } from '../utils/pickers';
  * (route.params.groupId + existingIds).
  */
 export default function NewGroupScreen({ route, navigation }) {
+  const { colors, raised, styles } = useStyles();
   const { groupId, existingIds = [] } = route.params || {};
   const addMode = Boolean(groupId);
 
@@ -275,7 +276,7 @@ export default function NewGroupScreen({ route, navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   subtitle: { color: colors.textMuted, fontSize: 13, marginHorizontal: 20, marginTop: -6, marginBottom: 10 },
   chips: { flexGrow: 0, marginBottom: 10 },
@@ -352,4 +353,4 @@ const styles = StyleSheet.create({
   memberWrap: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 14 },
   memberChip: { width: 70, alignItems: 'center', marginBottom: 12 },
   memberName: { color: colors.textSecondary, fontSize: 12, marginTop: 4, maxWidth: 64 },
-});
+}));

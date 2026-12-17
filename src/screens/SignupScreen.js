@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../theme';
+import { createThemeStyles } from '../context/ThemeContext';
 import { api } from '../api/client';
 import AuthInput from '../components/AuthInput';
 import PrimaryButton from '../components/PrimaryButton';
@@ -12,6 +12,7 @@ const USERNAME_RE = /^[a-z0-9_]{3,20}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export default function SignupScreen({ navigation }) {
+  const { colors, styles } = useStyles();
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
@@ -135,7 +136,7 @@ export default function SignupScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   header: { paddingHorizontal: 18, paddingTop: 8 },
   content: { padding: 24, paddingTop: 16 },
@@ -145,4 +146,4 @@ const styles = StyleSheet.create({
   error: { color: colors.danger, marginTop: 4, textAlign: 'center' },
   noteRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 16 },
   note: { color: colors.textMuted, fontSize: 12, marginLeft: 6 },
-});
+}));

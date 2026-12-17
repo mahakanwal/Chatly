@@ -70,13 +70,12 @@ export default function MomentComposerScreen({ route, navigation }) {
 
       <SafeAreaView style={{ flex: 1 }}>
         <View style={styles.top}>
-          <RoundButton icon="close" size={42} iconColor="#FFFFFF" onPress={() => navigation.goBack()} accessibilityLabel="Cancel" />
+          <RoundButton icon="close" size={42} onPress={() => navigation.goBack()} accessibilityLabel="Cancel" />
           <View style={{ flex: 1 }} />
           {isText ? (
             <RoundButton
               icon="color-palette"
               size={42}
-              iconColor="#FFFFFF"
               onPress={() => setColorIdx((i) => (i + 1) % MOMENT_COLORS.length)}
               accessibilityLabel="Change background colour"
             />

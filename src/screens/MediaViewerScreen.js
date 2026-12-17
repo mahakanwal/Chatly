@@ -25,7 +25,7 @@ export default function MediaViewerScreen({ route, navigation }) {
         <Image source={{ uri: url }} style={StyleSheet.absoluteFill} contentFit="contain" cachePolicy="memory-disk" />
       )}
       <SafeAreaView style={styles.top} pointerEvents="box-none">
-        <RoundButton icon="close" onPress={() => navigation.goBack()} size={42} iconColor="#FFFFFF" accessibilityLabel="Close" />
+        <RoundButton icon="close" onPress={() => navigation.goBack()} size={42} accessibilityLabel="Close" />
       </SafeAreaView>
     </View>
   );

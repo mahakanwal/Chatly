@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors, raised } from '../theme';
+import { createThemeStyles } from '../context/ThemeContext';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import PrimaryButton from '../components/PrimaryButton';
@@ -11,6 +11,7 @@ const LENGTH = 6;
 const RESEND_SECONDS = 60;
 
 export default function VerifyEmailScreen({ route, navigation }) {
+  const { colors, raised, styles } = useStyles();
   const { email } = route.params;
   const { login } = useAuth();
   const [code, setCode] = useState('');
@@ -118,7 +119,7 @@ export default function VerifyEmailScreen({ route, navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   header: { paddingHorizontal: 18, paddingTop: 8 },
   content: { padding: 24, paddingTop: 24 },
@@ -142,4 +143,4 @@ const styles = StyleSheet.create({
   resendRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 24 },
   muted: { color: colors.textMuted, fontSize: 14 },
   link: { color: colors.accent, fontSize: 14, fontWeight: '700' },
-});
+}));

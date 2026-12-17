@@ -2,7 +2,8 @@ import React from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius } from '../theme';
+import { radius } from '../theme';
+import { createThemeStyles } from '../context/ThemeContext';
 
 export const REACTIONS = ['❤️', '😂', '😮', '😢', '🙏', '👍', '🔥', '😍'];
 
@@ -23,6 +24,7 @@ export function groupReactions(reactions = [], myId) {
  * options: [{ label, icon, onPress, destructive }] — same shape as ActionSheet.
  */
 export default function ReactionSheet({ visible, message, myId, onReact, options = [], onClose }) {
+  const { colors, styles } = useStyles();
   const insets = useSafeAreaInsets();
   const myReaction = (message?.reactions || []).find((r) => String(r.user) === String(myId))?.emoji || null;
   return (
@@ -70,7 +72,7 @@ export default function ReactionSheet({ visible, message, myId, onReact, options
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' },
   sheet: {
     backgroundColor: colors.surface,
@@ -90,4 +92,4 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 12, borderRadius: radius.md },
   iconWrap: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center', marginRight: 14 },
   label: { color: colors.text, fontSize: 16, fontWeight: '500' },
-});
+}));

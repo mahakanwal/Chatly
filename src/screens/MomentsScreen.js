@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleS
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, raised } from '../theme';
+import { createThemeStyles } from '../context/ThemeContext';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useSocketEvent } from '../context/SocketContext';
@@ -17,6 +17,7 @@ const MAX_VIDEO_SECONDS = 60;
 
 /** Moments: photo, video and text updates that disappear after 24 hours. */
 export default function MomentsScreen({ navigation }) {
+  const { colors, raised, styles } = useStyles();
   const { user } = useAuth();
   const [mine, setMine] = useState([]);
   const [feed, setFeed] = useState([]);
@@ -186,7 +187,7 @@ export default function MomentsScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingTop: 8, paddingBottom: 14 },
   title: { flex: 1, color: colors.text, fontSize: 30, fontWeight: '700' },
@@ -244,4 +245,4 @@ const styles = StyleSheet.create({
   },
   emptyTitle: { color: colors.text, fontSize: 17, fontWeight: '700' },
   emptyText: { color: colors.textMuted, fontSize: 14, marginTop: 8, textAlign: 'center', lineHeight: 20 },
-});
+}));

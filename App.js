@@ -3,11 +3,11 @@ import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-nativ
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Notifications from 'expo-notifications';
-import { DarkTheme, NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
+import { DarkTheme, DefaultTheme, NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 
-import { colors } from './src/theme';
+import { ThemeProvider, createThemeStyles, useAppTheme } from './src/context/ThemeContext';
 import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { SocketProvider } from './src/context/SocketContext';
 import { CallProvider, useCall } from './src/context/CallContext';
@@ -43,7 +43,8 @@ const Tabs = createBottomTabNavigator();
 const navigationRef = createNavigationContainerRef();
 
 // Web TextInputs render as inputs or textareas, including in modal portals.
-const webFocusStyles = `
+const webFocusStyles = (colors, isDark) => `
+  :root { color-scheme: ${isDark ? 'dark' : 'light'}; background-color: ${colors.bg}; }
   @media (forced-colors: none) {
     :focus-visible {
       outline-color: ${colors.accent};
@@ -62,17 +63,17 @@ const webFocusStyles = `
   }
 `;
 
-const navTheme = {
-  ...DarkTheme,
+const navigationTheme = (colors, base) => ({
+  ...base,
   colors: {
-    ...DarkTheme.colors,
+    ...base.colors,
     background: colors.bg,
     card: colors.bg,
     text: colors.text,
     border: colors.divider,
     primary: colors.accent,
   },
-};
+});
 
 function MainTabs() {
   return (
@@ -86,6 +87,7 @@ function MainTabs() {
 }
 
 function OfflineScreen() {
+  const { styles } = useStyles();
   const { retry } = useAuth();
   return (
     <View style={styles.center}>
@@ -119,6 +121,7 @@ function CallOverlay() {
 }
 
 function RootNavigator() {
+  const { styles, colors } = useStyles();
   const { status } = useAuth();
   useNotificationNavigation(status === 'signedIn');
 
@@ -166,14 +169,20 @@ function RootNavigator() {
 }
 
 export default function App() {
+  return <ThemeProvider><ThemedApp /></ThemeProvider>;
+}
+
+function ThemedApp() {
+  const { colors, isDark } = useAppTheme();
+  const navTheme = React.useMemo(() => navigationTheme(colors, isDark ? DarkTheme : DefaultTheme), [colors, isDark]);
   return (
     <SafeAreaProvider>
-      {Platform.OS === 'web' && <style>{webFocusStyles}</style>}
+      {Platform.OS === 'web' && <style>{webFocusStyles(colors, isDark)}</style>}
       <AuthProvider>
         <SocketProvider>
           <CallProvider>
             <NavigationContainer ref={navigationRef} theme={navTheme}>
-              <StatusBar style="light" />
+              <StatusBar style={isDark ? 'light' : 'dark'} />
               <RootNavigator />
             </NavigationContainer>
             <CallOverlay />
@@ -184,8 +193,8 @@ export default function App() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   center: { flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', padding: 24 },
   offlineTitle: { color: colors.text, fontSize: 20, fontWeight: '700' },
   offlineText: { color: colors.textMuted, fontSize: 15, marginTop: 8, textAlign: 'center' },
-});
+}));

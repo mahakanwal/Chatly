@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, raised } from '../theme';
+import { createThemeStyles } from '../context/ThemeContext';
 import { api, uploadFile } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import Avatar from '../components/Avatar';
@@ -11,6 +11,7 @@ import ActionSheet from '../components/ActionSheet';
 import { captureFromCamera, pickFromLibrary } from '../utils/pickers';
 
 export default function ProfileSetupScreen() {
+  const { colors, raised, styles } = useStyles();
   const { user, updateUser, logout } = useAuth();
   const [name, setName] = useState(user?.name || '');
   const [photo, setPhoto] = useState(null);
@@ -91,7 +92,7 @@ export default function ProfileSetupScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { padding: 24, paddingTop: 48 },
   title: { color: colors.text, fontSize: 26, fontWeight: '700', textAlign: 'center' },
@@ -120,4 +121,4 @@ const styles = StyleSheet.create({
   input: { color: colors.text, fontSize: 17 },
   error: { color: colors.danger, marginTop: 12, textAlign: 'center' },
   link: { color: colors.accent, fontSize: 14, fontWeight: '700' },
-});
+}));

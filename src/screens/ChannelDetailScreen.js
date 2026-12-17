@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, raised } from '../theme';
+import { createThemeStyles } from '../context/ThemeContext';
 import { api, uploadFile } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import ScreenHeader from '../components/ScreenHeader';
@@ -16,6 +16,7 @@ import { formatAgo } from '../utils/format';
 
 /** One channel: broadcast posts, followers react. Only admins can post. */
 export default function ChannelDetailScreen({ route, navigation }) {
+  const { colors, raised, styles } = useStyles();
   const { channelId } = route.params;
   const { user } = useAuth();
   const [channel, setChannel] = useState(route.params.channel || null);
@@ -256,7 +257,7 @@ export default function ChannelDetailScreen({ route, navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   top: { alignItems: 'center', paddingVertical: 16, paddingHorizontal: 24 },
   iconBox: { width: 96, height: 96, borderRadius: 48, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
@@ -287,4 +288,4 @@ const styles = StyleSheet.create({
   reactCount: { color: colors.textSecondary, fontSize: 12, fontWeight: '700', marginLeft: 3 },
   reactSummary: { color: colors.textMuted, fontSize: 13, marginLeft: 4 },
   emptyText: { color: colors.textMuted, fontSize: 14, textAlign: 'center', marginTop: 24, marginHorizontal: 32, lineHeight: 20 },
-});
+}));

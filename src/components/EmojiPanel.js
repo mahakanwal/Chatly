@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { colors } from '../theme';
+import { createThemeStyles } from '../context/ThemeContext';
 
 const EMOJIS = (
   '😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😗 😙 😚 😋 😛 😝 😜 🤪 🤨 🧐 🤓 😎 🥳 ' +
@@ -12,6 +12,7 @@ const EMOJIS = (
 ).split(' ');
 
 export default function EmojiPanel({ onSelect, height = 260 }) {
+  const { colors, styles } = useStyles();
   return (
     <View style={[styles.wrap, { height }]}>
       <ScrollView contentContainerStyle={styles.grid} keyboardShouldPersistTaps="always">
@@ -30,7 +31,7 @@ export default function EmojiPanel({ onSelect, height = 260 }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   wrap: {
     backgroundColor: colors.surface,
     borderTopWidth: 1,
@@ -52,4 +53,4 @@ const styles = StyleSheet.create({
   emoji: {
     fontSize: 26,
   },
-});
+}));

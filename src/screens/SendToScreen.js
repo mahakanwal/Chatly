@@ -3,7 +3,7 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, Vi
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, raised } from '../theme';
+import { createThemeStyles } from '../context/ThemeContext';
 import { api } from '../api/client';
 import ScreenHeader from '../components/ScreenHeader';
 import Avatar from '../components/Avatar';
@@ -11,6 +11,7 @@ import { assetToFile } from '../utils/pickers';
 
 /** After taking a photo/video from the Camera tab, choose which chat to send it to. */
 export default function SendToScreen({ route, navigation }) {
+  const { colors, raised, styles } = useStyles();
   const file = useMemo(() => assetToFile(route.params.asset), [route.params.asset]);
   const [conversations, setConversations] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -72,7 +73,7 @@ export default function SendToScreen({ route, navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   preview: { flexDirection: 'row', alignItems: 'center', marginHorizontal: 16, marginBottom: 14 },
   thumb: { width: 64, height: 64, borderRadius: 12, backgroundColor: colors.surface },
@@ -94,4 +95,4 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 10 },
   name: { flex: 1, color: colors.text, fontSize: 16, fontWeight: '600', marginLeft: 14 },
   empty: { color: colors.textMuted, textAlign: 'center', marginTop: 24 },
-});
+}));

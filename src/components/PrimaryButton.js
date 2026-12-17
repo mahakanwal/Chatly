@@ -1,8 +1,10 @@
 import React from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
-import { colors, radius, raised } from '../theme';
+import { radius } from '../theme';
+import { createThemeStyles } from '../context/ThemeContext';
 
 export default function PrimaryButton({ title, onPress, loading = false, disabled = false, variant = 'primary', style }) {
+  const { colors, raised, styles } = useStyles();
   const isPrimary = variant === 'primary';
   const isDanger = variant === 'danger';
   return (
@@ -28,7 +30,7 @@ export default function PrimaryButton({ title, onPress, loading = false, disable
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemeStyles(() => StyleSheet.create({
   base: {
     height: 52,
     borderRadius: radius.pill,
@@ -41,4 +43,4 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 0.3,
   },
-});
+}));

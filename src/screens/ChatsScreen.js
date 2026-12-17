@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, ScrollVi
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, raised } from '../theme';
+import { createThemeStyles } from '../context/ThemeContext';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useSocket, useSocketEvent } from '../context/SocketContext';
@@ -23,6 +23,7 @@ function sortConversations(list) {
 }
 
 export default function ChatsScreen({ navigation }) {
+  const { colors, raised, styles } = useStyles();
   const { user } = useAuth();
   const { typing, seedPresence, activeConversationId, connected, outbox } = useSocket();
   const queued = React.useSyncExternalStore(outbox.subscribe, outbox.snapshot);
@@ -314,7 +315,7 @@ export default function ChatsScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   header: {
     flexDirection: 'row',
@@ -367,4 +368,4 @@ const styles = StyleSheet.create({
   },
   emptyTitle: { color: colors.text, fontSize: 17, fontWeight: '700' },
   emptyText: { color: colors.textMuted, fontSize: 14, marginTop: 8, textAlign: 'center', lineHeight: 20 },
-});
+}));

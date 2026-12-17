@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, raised } from '../theme';
+import { createThemeStyles } from '../context/ThemeContext';
 
 /** Raised circular icon button from the reference design. */
 export default function RoundButton({
@@ -16,6 +16,7 @@ export default function RoundButton({
   accessibilityLabel,
   style,
 }) {
+  const { colors, raised, styles } = useStyles();
   const color = iconColor || (filled ? colors.onAccent : colors.accent);
   return (
     <Pressable
@@ -45,11 +46,11 @@ export default function RoundButton({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   base: {
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
     borderColor: colors.border,
   },
-});
+}));

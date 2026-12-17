@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors } from '../theme';
+import { createThemeStyles } from '../context/ThemeContext';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import AuthInput from '../components/AuthInput';
@@ -13,6 +13,7 @@ const RESEND_SECONDS = 60;
 
 /** Step 1: enter email -> code is e-mailed. Step 2: enter code + new password. */
 export default function ForgotPasswordScreen({ navigation }) {
+  const { styles } = useStyles();
   const { login } = useAuth();
   const [step, setStep] = useState(1);
   const [email, setEmail] = useState('');
@@ -143,7 +144,7 @@ export default function ForgotPasswordScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   header: { paddingHorizontal: 18, paddingTop: 8 },
   content: { padding: 24, paddingTop: 16 },
@@ -154,4 +155,4 @@ const styles = StyleSheet.create({
   resendRow: { alignItems: 'center', marginTop: 22 },
   muted: { color: colors.textMuted, fontSize: 14 },
   link: { color: colors.accent, fontSize: 14, fontWeight: '700' },
-});
+}));

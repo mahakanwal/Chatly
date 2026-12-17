@@ -3,7 +3,7 @@ import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Tex
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../theme';
+import { createThemeStyles } from '../context/ThemeContext';
 import { api } from '../api/client';
 import { useCall } from '../context/CallContext';
 import Avatar from '../components/Avatar';
@@ -18,6 +18,7 @@ function statusLabel(item) {
 }
 
 function CallRow({ item, onCallBack }) {
+  const { colors, styles } = useStyles();
   const missed = item.status === 'missed' || item.status === 'declined';
   const isVideo = item.callType === 'video';
   const arrow = item.direction === 'incoming' ? 'arrow-down' : 'arrow-up';
@@ -50,6 +51,7 @@ function CallRow({ item, onCallBack }) {
 }
 
 export default function CallsScreen() {
+  const { colors, styles } = useStyles();
   const { startCall } = useCall();
   const [calls, setCalls] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -119,7 +121,7 @@ export default function CallsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   header: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 14 },
   title: { color: colors.text, fontSize: 30, fontWeight: '700' },
@@ -144,4 +146,4 @@ const styles = StyleSheet.create({
   },
   emptyTitle: { color: colors.text, fontSize: 17, fontWeight: '700' },
   emptyText: { color: colors.textMuted, fontSize: 14, marginTop: 8, textAlign: 'center', lineHeight: 20 },
-});
+}));

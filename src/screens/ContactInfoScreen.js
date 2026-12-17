@@ -3,7 +3,7 @@ import { Alert, Dimensions, Pressable, ScrollView, StyleSheet, Text, View } from
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, raised } from '../theme';
+import { createThemeStyles } from '../context/ThemeContext';
 import { api } from '../api/client';
 import { useSocket } from '../context/SocketContext';
 import ScreenHeader from '../components/ScreenHeader';
@@ -14,6 +14,7 @@ import { formatLastSeen } from '../utils/format';
 const TILE = (Dimensions.get('window').width - 32 - 12) / 3;
 
 export default function ContactInfoScreen({ route, navigation }) {
+  const { colors, raised, styles } = useStyles();
   const { conversationId, conversation } = route.params;
   const { presence, outbox } = useSocket();
   const [peer, setPeer] = useState(conversation.peer);
@@ -174,7 +175,7 @@ export default function ContactInfoScreen({ route, navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   top: { alignItems: 'center', paddingVertical: 16 },
   name: { color: colors.text, fontSize: 22, fontWeight: '700', marginTop: 16 },
@@ -201,4 +202,4 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     padding: 2,
   },
-});
+}));

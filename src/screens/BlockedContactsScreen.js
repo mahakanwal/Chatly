@@ -2,12 +2,13 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, raised } from '../theme';
+import { createThemeStyles } from '../context/ThemeContext';
 import { api } from '../api/client';
 import ScreenHeader from '../components/ScreenHeader';
 import Avatar from '../components/Avatar';
 
 export default function BlockedContactsScreen({ navigation }) {
+  const { colors, raised, styles } = useStyles();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -98,7 +99,7 @@ export default function BlockedContactsScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.divider },
   name: { color: colors.text, fontSize: 16, fontWeight: '600' },
@@ -110,4 +111,4 @@ const styles = StyleSheet.create({
   emptyTitle: { color: colors.text, fontSize: 18, fontWeight: '700' },
   emptyText: { color: colors.textMuted, fontSize: 14, marginTop: 6, textAlign: 'center', lineHeight: 20 },
   link: { color: colors.accent, fontSize: 15, fontWeight: '600' },
-});
+}));

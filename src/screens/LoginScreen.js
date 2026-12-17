@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, raised } from '../theme';
+import { createThemeStyles } from '../context/ThemeContext';
 import { api } from '../api/client';
 import { APP_NAME } from '../config';
 import { useAuth } from '../context/AuthContext';
@@ -10,6 +10,7 @@ import AuthInput from '../components/AuthInput';
 import PrimaryButton from '../components/PrimaryButton';
 
 export default function LoginScreen({ navigation }) {
+  const { colors, raised, styles } = useStyles();
   const { login } = useAuth();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -90,7 +91,7 @@ export default function LoginScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { padding: 24, paddingTop: 56 },
   logo: {
@@ -112,4 +113,4 @@ const styles = StyleSheet.create({
   link: { color: colors.accent, fontSize: 14, fontWeight: '700' },
   muted: { color: colors.textMuted, fontSize: 14 },
   footer: { flexDirection: 'row', justifyContent: 'center', marginTop: 28 },
-});
+}));

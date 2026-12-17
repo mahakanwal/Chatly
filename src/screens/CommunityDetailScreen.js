@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, raised } from '../theme';
+import { createThemeStyles } from '../context/ThemeContext';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import ScreenHeader from '../components/ScreenHeader';
@@ -13,6 +13,7 @@ import ActionSheet from '../components/ActionSheet';
 
 /** One community: its groups, its members, and admin controls. */
 export default function CommunityDetailScreen({ route, navigation }) {
+  const { colors, raised, styles } = useStyles();
   const { communityId } = route.params;
   const { user } = useAuth();
   const [community, setCommunity] = useState(route.params.community || null);
@@ -249,7 +250,7 @@ export default function CommunityDetailScreen({ route, navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   top: { alignItems: 'center', paddingVertical: 16, paddingHorizontal: 24 },
   iconBox: { width: 96, height: 96, borderRadius: 48, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
@@ -271,4 +272,4 @@ const styles = StyleSheet.create({
   memberAbout: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
   adminTag: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: colors.accentSoft, borderWidth: 1, borderColor: 'rgba(232,71,63,0.35)' },
   adminText: { color: colors.accent, fontSize: 11, fontWeight: '700' },
-});
+}));

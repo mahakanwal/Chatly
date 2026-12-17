@@ -14,7 +14,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
-import { colors, raised } from '../theme';
+import { createThemeStyles, useAppearance } from '../context/ThemeContext';
 import { api, uploadFile } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { APP_NAME } from '../config';
@@ -24,6 +24,8 @@ import ActionSheet from '../components/ActionSheet';
 import { captureFromCamera, pickFromLibrary } from '../utils/pickers';
 
 export default function SettingsScreen({ navigation }) {
+  const { colors, raised, styles } = useStyles();
+  const { mode, select } = useAppearance();
   const { user, updateUser, logout } = useAuth();
   const [name, setName] = useState(user.name);
   const [about, setAbout] = useState(user.about);
@@ -126,7 +128,7 @@ const confirmLogout = async () => {
         showCancelButton: true,
         confirmButtonText: 'Yes, log out',
         cancelButtonText: 'Cancel',
-        confirmButtonColor: '#6C5CE7',
+        confirmButtonColor: colors.accent,
         cancelButtonColor: '#64748B',
         reverseButtons: true,
         allowOutsideClick: false,
@@ -148,7 +150,7 @@ const confirmLogout = async () => {
           title: 'Logout failed',
           text: 'Something went wrong. Please try again.',
           icon: 'error',
-          confirmButtonColor: '#6C5CE7',
+          confirmButtonColor: colors.accent,
         });
       } catch (alertError) {
         console.error('Unable to display logout error:', alertError);
@@ -264,6 +266,29 @@ const confirmLogout = async () => {
 
           {dirty ? <PrimaryButton title="Save changes" onPress={save} loading={saving} style={{ marginHorizontal: 16, marginBottom: 14 }} /> : null}
 
+          <Text style={styles.sectionTitle}>Appearance</Text>
+          <View style={[styles.card, raised]}>
+            <View accessibilityRole="radiogroup" accessibilityLabel="App theme" style={styles.themeRow}>
+              {[
+                ['light', 'Light', 'sunny-outline'],
+                ['dark', 'Dark', 'moon-outline'],
+                ['system', 'System', 'phone-portrait-outline'],
+              ].map(([key, label, icon]) => {
+                const selected = key === mode;
+                const tint = selected ? colors.onAccent : colors.textSecondary;
+                return (
+                  <Pressable key={key} accessibilityRole="radio" aria-checked={selected}
+                    accessibilityLabel={label} onPress={() => select(key)}
+                    style={[styles.themeOption, selected && styles.themeSelected]}>
+                    <Ionicons name={icon} size={19} color={tint} />
+                    <Text style={{ color: tint, fontSize: 13, fontWeight: '600' }}>{label}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Text style={[styles.rowHint, { marginTop: 10 }]}>System follows your device’s appearance.</Text>
+          </View>
+
           <Text style={styles.sectionTitle}>Privacy</Text>
           <View style={[styles.card, raised]}>
             <View style={styles.infoRow}>
@@ -358,7 +383,7 @@ const confirmLogout = async () => {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   title: { color: colors.text, fontSize: 30, fontWeight: '700', marginHorizontal: 18, marginTop: 10 },
   profile: { alignItems: 'center', paddingVertical: 22 },
@@ -390,6 +415,9 @@ const styles = StyleSheet.create({
   input: { color: colors.text, fontSize: 16, paddingVertical: 8 },
   divider: { height: 1, backgroundColor: colors.divider, marginVertical: 8 },
   infoRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6 },
+  themeRow: { flexDirection: 'row', gap: 6 },
+  themeOption: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 5, minHeight: 62, paddingVertical: 8, borderRadius: 12, backgroundColor: colors.input },
+  themeSelected: { backgroundColor: colors.accent },
   sectionTitle: { color: colors.textMuted, fontSize: 13, fontWeight: '600', marginHorizontal: 20, marginBottom: 8, marginTop: 4 },
   rowTitle: { color: colors.text, fontSize: 16 },
   rowBody: { flex: 1, marginLeft: 12, marginRight: 8 },
@@ -397,4 +425,4 @@ const styles = StyleSheet.create({
   deleteLink: { alignSelf: 'center', marginTop: 22, padding: 8 },
   deleteText: { color: colors.textMuted, fontSize: 14, textDecorationLine: 'underline' },
   infoText: { flex: 1, color: colors.textSecondary, fontSize: 14, marginLeft: 12, lineHeight: 20 },
-});
+}));

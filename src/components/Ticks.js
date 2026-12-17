@@ -1,6 +1,6 @@
 import React from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../theme';
+import { useAppTheme } from '../context/ThemeContext';
 
 /**
  * pending  -> clock
@@ -10,6 +10,7 @@ import { colors } from '../theme';
  * failed   -> alert
  */
 export default function Ticks({ status, onAccent = false, size = 15 }) {
+  const { colors } = useAppTheme();
   const base = onAccent ? colors.onAccentMuted : colors.textMuted;
   const seen = onAccent ? colors.seenOnAccent : colors.seen;
   switch (status) {

@@ -2,13 +2,15 @@ import React from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius } from '../theme';
+import { radius } from '../theme';
+import { createThemeStyles } from '../context/ThemeContext';
 
 /**
  * Bottom sheet with a list of actions.
  * options: [{ label, icon, onPress, destructive }]
  */
 export default function ActionSheet({ visible, title, options = [], onClose }) {
+  const { colors, styles } = useStyles();
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
@@ -41,7 +43,7 @@ export default function ActionSheet({ visible, title, options = [], onClose }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: colors.overlay,
@@ -92,4 +94,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '500',
   },
-});
+}));

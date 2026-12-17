@@ -18,7 +18,7 @@ import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
-import { colors, raised, raisedSoft } from '../theme';
+import { createThemeStyles } from '../context/ThemeContext';
 import { api } from '../api/client';
 import { applyRefresh, mergeUpdates, refreshHistory } from '../utils/chatHistory';
 import { useAuth } from '../context/AuthContext';
@@ -61,6 +61,7 @@ function replyPreview(m) {
 }
 
 export default function ChatScreen({ route, navigation }) {
+  const { colors, raised, raisedSoft, styles, isDark } = useStyles();
   const params = route.params || {};
   const { user } = useAuth();
   const { socket, presence, typing, seedPresence, activeConversationId, outbox } = useSocket();
@@ -506,7 +507,7 @@ export default function ChatScreen({ route, navigation }) {
           myId={user._id}
           peerName={peerName}
           senderName={isGroup && !mine && item.showName ? nameOf(item.m.sender) : null}
-          senderColor={isGroup ? colorFor(item.m.sender) : null}
+          senderColor={isGroup && isDark ? colorFor(item.m.sender) : null}
           nameOf={isGroup ? nameOf : null}
           onLongPress={onLongPress}
           onOpenMedia={openMedia}
@@ -515,7 +516,7 @@ export default function ChatScreen({ route, navigation }) {
         />
       );
     },
-    [user._id, peerName, isGroup, nameOf, onLongPress, openMedia, outbox]
+    [user._id, peerName, isGroup, nameOf, onLongPress, openMedia, outbox, styles, isDark]
   );
 
   // ---------- Header status ----------
@@ -776,7 +777,7 @@ export default function ChatScreen({ route, navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   header: {
     backgroundColor: colors.bg,
@@ -798,7 +799,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: 10,
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    backgroundColor: colors.surface,
     marginVertical: 12,
   },
   dayText: { color: colors.textSecondary, fontSize: 13, fontWeight: '500' },
@@ -884,4 +885,4 @@ const styles = StyleSheet.create({
   blockedText: { color: colors.textSecondary, fontSize: 14, textAlign: 'center' },
   recDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.accent, marginLeft: 8, marginRight: 10 },
   recText: { color: colors.text, fontSize: 15, flex: 1 },
-});
+}));

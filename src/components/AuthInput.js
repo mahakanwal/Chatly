@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, raised } from '../theme';
+import { createThemeStyles } from '../context/ThemeContext';
 
 /** Rounded text field used by the login / signup screens. `secure` adds a show/hide eye. */
 export default function AuthInput({ icon, secure = false, right, style, inputRef, ...rest }) {
+  const { colors, raised, styles } = useStyles();
   const [hidden, setHidden] = useState(secure);
   return (
     <View style={[styles.field, raised, style]}>
@@ -29,7 +30,7 @@ export default function AuthInput({ icon, secure = false, right, style, inputRef
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   field: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -42,4 +43,4 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   input: { flex: 1, color: colors.text, fontSize: 16, marginLeft: 10, paddingVertical: 0 },
-});
+}));

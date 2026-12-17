@@ -2,7 +2,7 @@ import React, { memo } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, raisedSoft } from '../theme';
+import { createThemeStyles } from '../context/ThemeContext';
 import { formatBytes, formatDuration, formatTime } from '../utils/format';
 import Ticks from './Ticks';
 import { groupReactions } from './ReactionSheet';
@@ -17,6 +17,7 @@ function mediaHeight(media) {
 }
 
 function Meta({ message, isMine, overlay, outside }) {
+  const { colors, styles } = useStyles();
   const onAccent = isMine && !overlay && !outside;
   const color = overlay ? '#FFFFFF' : onAccent ? colors.onAccentMuted : colors.textMuted;
   return (
@@ -32,6 +33,7 @@ function Meta({ message, isMine, overlay, outside }) {
 }
 
 function ReplyQuote({ reply, isMine, myId, peerName, nameOf }) {
+  const { colors, styles } = useStyles();
   if (!reply) return null;
   const fromMe = String(reply.sender) === String(myId);
   const otherName = nameOf ? nameOf(reply.sender) : peerName;
@@ -54,6 +56,7 @@ function ReplyQuote({ reply, isMine, myId, peerName, nameOf }) {
 }
 
 function MomentQuote({ moment, isMine }) {
+  const { colors, styles } = useStyles();
   if (!moment) return null;
   const label = moment.type === 'image' ? 'Photo' : moment.type === 'video' ? 'Video' : moment.text || 'Moment';
   return (
@@ -75,6 +78,7 @@ function MomentQuote({ moment, isMine }) {
 
 /** Centered pill for group events ("Ali added Sara"). */
 export function SystemMessage({ text }) {
+  const { styles } = useStyles();
   return (
     <View style={styles.systemWrap}>
       <Text style={styles.systemText}>{text}</Text>
@@ -83,6 +87,7 @@ export function SystemMessage({ text }) {
 }
 
 function MessageBubble({ message, isMine, myId, peerName, senderName, senderColor, nameOf, onLongPress, onOpenMedia, onRetry, onReactPress }) {
+  const { colors, raisedSoft, styles } = useStyles();
   const m = message;
   const bubbleStyle = [styles.bubble, isMine ? styles.mine : [styles.theirs, raisedSoft]];
   const textColor = isMine ? colors.onAccent : colors.text;
@@ -248,7 +253,7 @@ function MessageBubble({ message, isMine, myId, peerName, senderName, senderColo
 
 export default memo(MessageBubble);
 
-const styles = StyleSheet.create({
+const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   col: { paddingHorizontal: 0 },
   row: {
     flexDirection: 'row',
@@ -448,7 +453,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 10,
-    backgroundColor: 'rgba(255,255,255,0.06)',
+    backgroundColor: colors.surface,
     marginVertical: 6,
   },
   systemText: {
@@ -457,4 +462,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 17,
   },
-});
+}));

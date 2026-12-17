@@ -1,7 +1,7 @@
 import React, { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../theme';
+import { createThemeStyles } from '../context/ThemeContext';
 import Avatar from './Avatar';
 import Ticks from './Ticks';
 import { formatListTime, messagePreview } from '../utils/format';
@@ -14,6 +14,7 @@ function memberName(conversation, id) {
 }
 
 function ChatListItem({ conversation, myId, isTyping, onPress, onLongPress }) {
+  const { colors, styles } = useStyles();
   const { peer, lastMessage, unread, isAI, isGroup } = conversation;
   const mine = lastMessage && String(lastMessage.sender) === String(myId);
   const hasUnread = unread > 0;
@@ -53,7 +54,7 @@ function ChatListItem({ conversation, myId, isTyping, onPress, onLongPress }) {
     <Pressable
       onPress={onPress}
       onLongPress={onLongPress ? () => onLongPress(conversation) : undefined}
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: 'rgba(255,255,255,0.04)' }]}
+      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.input }]}
       accessibilityRole="button"
       accessibilityLabel={`Chat with ${peer.name}${hasUnread ? `, ${unread} unread` : ''}`}
     >
@@ -85,7 +86,7 @@ function ChatListItem({ conversation, myId, isTyping, onPress, onLongPress }) {
 
 export default memo(ChatListItem);
 
-const styles = StyleSheet.create({
+const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -161,4 +162,4 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: 0.6,
   },
-});
+}));

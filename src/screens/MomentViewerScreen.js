@@ -19,7 +19,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Image } from 'expo-image';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '../theme';
+import { createThemeStyles } from '../context/ThemeContext';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useSocketEvent } from '../context/SocketContext';
@@ -67,6 +67,7 @@ function VideoMoment({ uri, paused, onReady }) {
 
 /** Full-screen Moment viewer: tap right/left to move, hold to pause, reply or see viewers. */
 export default function MomentViewerScreen({ route, navigation }) {
+  const { colors, styles } = useStyles();
   const { user } = useAuth();
   const insets = useSafeAreaInsets();
   const [groups, setGroups] = useState(route.params.groups || []);
@@ -428,7 +429,7 @@ export default function MomentViewerScreen({ route, navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   root: { flex: 1, backgroundColor: '#000' },
   zones: { flex: 1, flexDirection: 'row' },
   textMoment: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28 },
@@ -508,4 +509,4 @@ const styles = StyleSheet.create({
   viewerName: { color: colors.text, fontSize: 15, fontWeight: '600' },
   viewerTime: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
   noViewers: { color: colors.textMuted, textAlign: 'center', marginVertical: 24 },
-});
+}));

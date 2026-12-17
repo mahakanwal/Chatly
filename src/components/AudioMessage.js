@@ -2,11 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
-import { colors } from '../theme';
+import { createThemeStyles } from '../context/ThemeContext';
 import { formatDuration } from '../utils/format';
 
 /** Voice note player: play/pause, progress bar and time. */
 export default function AudioMessage({ uri, duration = 0, isMine }) {
+  const { colors, styles } = useStyles();
   const player = useAudioPlayer(uri ? { uri } : null);
   const status = useAudioPlayerStatus(player);
   const [barWidth, setBarWidth] = useState(1);
@@ -60,7 +61,7 @@ export default function AudioMessage({ uri, duration = 0, isMine }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemeStyles(() => StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -95,4 +96,4 @@ const styles = StyleSheet.create({
     fontSize: 11,
     marginTop: 2,
   },
-});
+}));

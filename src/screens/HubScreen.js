@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, Text
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, raised } from '../theme';
+import { createThemeStyles } from '../context/ThemeContext';
 import { api } from '../api/client';
 import ScreenHeader from '../components/ScreenHeader';
 import Avatar from '../components/Avatar';
@@ -14,6 +14,7 @@ import Avatar from '../components/Avatar';
  * groups — joining adds you to all of its groups.
  */
 export default function HubScreen({ navigation }) {
+  const { colors, raised, styles } = useStyles();
   const [tab, setTab] = useState('channels');
   const [channels, setChannels] = useState([]);
   const [communities, setCommunities] = useState([]);
@@ -191,7 +192,7 @@ export default function HubScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   tabs: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, marginBottom: 8 },
   tab: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 999, marginRight: 8, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
@@ -217,4 +218,4 @@ const styles = StyleSheet.create({
   empty: { alignItems: 'center', paddingTop: 40, paddingHorizontal: 32 },
   emptyTitle: { color: colors.text, fontSize: 17, fontWeight: '700' },
   emptyText: { color: colors.textMuted, fontSize: 14, marginTop: 8, textAlign: 'center' },
-});
+}));

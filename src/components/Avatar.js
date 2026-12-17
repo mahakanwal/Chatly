@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, raised } from '../theme';
+import { createThemeStyles } from '../context/ThemeContext';
 import { initials } from '../utils/format';
 
 /**
@@ -10,6 +10,7 @@ import { initials } from '../utils/format';
  * Shows initials when the user has no photo, and a sparkle mark for the AI assistant.
  */
 export default function Avatar({ uri, name, size = 52, isBot = false, isGroup = false, ring = true, style }) {
+  const { colors, raised, styles } = useStyles();
   const inner = ring ? size - 8 : size;
   let content;
   if (isBot) {
@@ -49,7 +50,7 @@ export default function Avatar({ uri, name, size = 52, isBot = false, isGroup = 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   ring: {
     backgroundColor: colors.raised,
     alignItems: 'center',
@@ -66,4 +67,4 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontWeight: '700',
   },
-});
+}));

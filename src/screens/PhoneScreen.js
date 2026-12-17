@@ -2,12 +2,13 @@ import React, { useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, raised } from '../theme';
+import { createThemeStyles } from '../context/ThemeContext';
 import { api } from '../api/client';
 import { APP_NAME, DEFAULT_COUNTRY_CODE } from '../config';
 import PrimaryButton from '../components/PrimaryButton';
 
 export default function PhoneScreen({ navigation }) {
+  const { colors, raised, styles } = useStyles();
   const [code, setCode] = useState(DEFAULT_COUNTRY_CODE);
   const [number, setNumber] = useState('');
   const [loading, setLoading] = useState(false);
@@ -81,7 +82,7 @@ export default function PhoneScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { padding: 24, paddingTop: 56 },
   logo: {
@@ -112,4 +113,4 @@ const styles = StyleSheet.create({
   input: { color: colors.text, fontSize: 17, fontWeight: '600', letterSpacing: 0.5 },
   error: { color: colors.danger, marginTop: 12, textAlign: 'center' },
   note: { color: colors.textMuted, fontSize: 12, textAlign: 'center', marginTop: 16 },
-});
+}));

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, raised } from '../theme';
+import { createThemeStyles } from '../context/ThemeContext';
 import { api, uploadFile } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import ScreenHeader from '../components/ScreenHeader';
@@ -15,6 +15,7 @@ const PRESETS = [
 ];
 
 export default function WallpaperScreen({ navigation }) {
+  const { colors, raised, styles } = useStyles();
   const { user, updateUser } = useAuth();
   const [busy, setBusy] = useState(false);
   const current = user.wallpaper || '';
@@ -48,7 +49,7 @@ export default function WallpaperScreen({ navigation }) {
         <View style={[styles.preview, raised]}>
           <ChatBackground wallpaper={current} />
           <View style={[styles.bubble, styles.bubbleIn]}>
-            <Text style={styles.bubbleText}>Hey! How does this look?</Text>
+            <Text style={[styles.bubbleText, { color: colors.text }]}>Hey! How does this look?</Text>
           </View>
           <View style={[styles.bubble, styles.bubbleOut]}>
             <Text style={styles.bubbleText}>Looks great</Text>
@@ -93,7 +94,7 @@ export default function WallpaperScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   preview: {
     height: 230,
@@ -126,4 +127,4 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   swatch: { width: 64, height: 64, borderRadius: 16, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.borderStrong },
   swatchSelected: { borderWidth: 2, borderColor: colors.accent },
-});
+}));
