@@ -32,11 +32,20 @@ router.post('/login', limit, async (req, res) => {
   }
   await audit('Signed in');
   session = { token: crypto.randomBytes(32).toString('hex'), expires: Date.now() + 3600000 };
+  if (req.user) {
+    session.owner = String(req.user._id);
+    return res.json({ token: session.token, expires: session.expires });
+  }
   res.cookie('chatlyOwner', session.token, { httpOnly: true, sameSite: 'strict', secure: req.secure, path: '/admin', maxAge: 3600000 });
   res.json({ ok: true });
 });
 router.use((req, res, next) => {
-  if (!session || session.expires <= Date.now() ||
+  if (req.user) {
+    if (!session || session.owner !== String(req.user._id) || session.expires <= Date.now() ||
+        req.get('X-Owner-Session') !== session.token) return res.sendStatus(401);
+    return next();
+  }
+  if (!session || session.owner || session.expires <= Date.now() ||
       !(req.headers.cookie || '').split(/;\s*/).includes('chatlyOwner=' + session.token)) return res.sendStatus(401);
   next();
 });
@@ -105,6 +114,7 @@ router.post('/users/:id', async (req, res) => {
   if (!valid(id) || !['ban', 'suspend', 'restore'].includes(action) || typeof reason !== 'string' ||
       !reason.trim() || reason.length > 300) return res.sendStatus(400);
   const query = { ...accounts, _id: id };
+  if (process.env.ADMIN_OWNER_EMAIL) query.email = { $ne: process.env.ADMIN_OWNER_EMAIL.trim().toLowerCase() };
   if (action === 'suspend') query.banned = { $ne: true };
   if (!await User.exists(query)) return res.sendStatus(404);
   await audit('Requested ' + action, id, reason.trim());

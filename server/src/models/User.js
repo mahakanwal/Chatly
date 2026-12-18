@@ -64,6 +64,7 @@ userSchema.methods.toSelf = function toSelf() {
     ...this.toPublic(),
     email: this.email || '',
     emailVerified: Boolean(this.emailVerified),
+    adminAvailable: require('../services/owner').isOwner(this),
     online: this.online,
     lastSeen: this.lastSeen,
     wallpaper: this.wallpaper || '',

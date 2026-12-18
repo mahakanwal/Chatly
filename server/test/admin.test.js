@@ -23,3 +23,15 @@ test('suspension expires and a ban remains until removed', () => {
   assert.ok(!restricted({ suspendedUntil: new Date(0) }));
   assert.ok(restricted({ banned: true, suspendedUntil: new Date(0) }));
 });
+test('mobile owner access requires the enabled, verified account', () => {
+  const { isOwner } = require('../src/services/owner');
+  const owner = { email: 'owner@example.test', emailVerified: true };
+  process.env.ADMIN_OWNER_EMAIL = owner.email;
+  process.env.ADMIN_ENABLED = 'false';
+  assert.equal(isOwner(owner), false);
+  process.env.ADMIN_ENABLED = 'true';
+  assert.ok(isOwner(owner));
+  for (const change of [{ emailVerified: false }, { email: 'other@example.test' }, { isDeleted: true }, { isBot: true }]) {
+    assert.equal(isOwner({ ...owner, ...change }), false);
+  }
+});

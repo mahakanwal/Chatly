@@ -18,6 +18,7 @@ import { createThemeStyles, useAppearance } from '../context/ThemeContext';
 import { api, uploadFile } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { APP_NAME } from '../config';
+import OwnerDashboard from './OwnerDashboard';
 import Avatar from '../components/Avatar';
 import PrimaryButton from '../components/PrimaryButton';
 import ActionSheet from '../components/ActionSheet';
@@ -266,6 +267,7 @@ const confirmLogout = async () => {
 
           {dirty ? <PrimaryButton title="Save changes" onPress={save} loading={saving} style={{ marginHorizontal: 16, marginBottom: 14 }} /> : null}
 
+          {user.adminAvailable && <OwnerDashboard colors={colors} />}
           <Text style={styles.sectionTitle}>Appearance</Text>
           <View style={[styles.card, raised]}>
             <View accessibilityRole="radiogroup" accessibilityLabel="App theme" style={styles.themeRow}>

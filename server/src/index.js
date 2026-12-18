@@ -16,8 +16,11 @@ const { startMomentCleanup } = require('./services/moments');
 const app = express();
 app.set('trust proxy', 1); // Render / Railway sit behind a proxy
 app.use(helmet());
-if (process.env.ADMIN_ENABLED === 'true') app.use('/admin', require('./routes/admin'));
+if (process.env.ADMIN_ENABLED === 'true' && process.env.ADMIN_WEB_ENABLED === 'true') app.use('/admin', require('./routes/admin'));
 app.use(cors());
+if (process.env.ADMIN_ENABLED === 'true') {
+  app.use('/api/owner', requireAuth, require('./services/owner').ownerOnly, require('./routes/admin'));
+}
 app.use(express.json({ limit: '2mb' }));
 
 app.get('/', (req, res) => res.json({ name: 'Chatly API', status: 'ok' }));

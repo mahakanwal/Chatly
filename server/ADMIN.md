@@ -4,9 +4,13 @@ The dashboard uses Express and the existing MongoDB database. No additional paid
 
 ## Owner setup
 
+For mobile access, run `node server/owner-setup.cjs verified-email` from the repository root on the owner laptop. Substitute the verified account email. Open the printed loopback link privately within one hour. Save the password, scan the QR and verify the code locally. Copy the displayed settings into Render Environment. Restart the updated app and open Settings > Admin dashboard. The server checks the verified email on every request. Closing the panel removes the in-memory token. The optional standalone web console has a separate login and is disabled unless ADMIN_WEB_ENABLED=true.
+
+### Optional web-only configuration
+
 1. From the server folder, run `node src/services/adminAuth.js` locally in a private terminal. This prints a new random password, a password hash and a TOTP secret. Save the password privately. Never send the output in chat, commit it, or run this command in build logs.
 2. Add the ADMIN_TOTP value manually as a time-based key in an authenticator app (SHA-1, 6 digits, 30 seconds). Keep a secure offline backup.
-3. In Render, set ADMIN_HASH and ADMIN_TOTP as secret environment values and ADMIN_ENABLED to true. Do not put any of these in Expo. Keep HTTPS enabled. For local testing use a separate database, server/.env and loopback HTTP.
+3. In Render, set ADMIN_WEB_ENABLED=true, ADMIN_HASH and ADMIN_TOTP as secret environment values and ADMIN_ENABLED to true. Do not put any of these in Expo. Keep HTTPS enabled. For local testing use a separate database, server/.env and loopback HTTP.
 4. Deploy the backend including the admin directory. Open /admin/ on the API domain. Use the generated owner password and a fresh code. Only one admin session is active, for up to one hour. A restart signs the owner out. Rotating both settings and restarting recovers access.
 5. Publish the updated mobile client separately to enable long press > Report message. Older clients retain account reports. Verify an ordinary sign-in, direct and group chat and a report on test accounts before rollout.
 
