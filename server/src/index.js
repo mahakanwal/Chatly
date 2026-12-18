@@ -17,6 +17,13 @@ const app = express();
 app.set('trust proxy', 1); // Render / Railway sit behind a proxy
 app.use(helmet());
 if (process.env.ADMIN_ENABLED === 'true' && process.env.ADMIN_WEB_ENABLED === 'true') app.use('/admin', require('./routes/admin'));
+if (process.env.ADMIN_ENABLED === 'true') {
+  app.use('/owner', (req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    res.set('Content-Security-Policy', "default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'none'");
+    next();
+  }, express.static(require('node:path').join(__dirname, '../admin')));
+}
 app.use(cors());
 if (process.env.ADMIN_ENABLED === 'true') {
   app.use('/api/owner', requireAuth, require('./services/owner').ownerOnly, require('./routes/admin'));

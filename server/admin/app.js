@@ -27,10 +27,23 @@ $('#theme').onclick = () => {
   localStorage.mode = dark ? 'dark' : 'light';
   palette(dark);
 };
+const mobileOwner = location.pathname.startsWith('/owner/');
+let accountToken = '', ownerSession = '', expiry;
+function stage(account) {
+  for (const [panel, hidden] of [[$('#account'), !account], [$('#factors'), account]]) {
+    panel.hidden = hidden;
+    for (const input of panel.querySelectorAll('input')) input.disabled = hidden;
+  }
+  $('#login h1').textContent = account ? 'Chatly sign in' : 'Admin verification';
+}
+stage(mobileOwner);
 function access(ok) {
   login.hidden = ok;
   $('main').hidden = $('#exit').hidden = !ok;
   if (!ok) {
+    accountToken = ownerSession = '';
+    clearTimeout(expiry);
+    stage(mobileOwner);
     generation++;
     chart = null;
     view.replaceChildren();
@@ -40,9 +53,15 @@ function access(ok) {
   }
 }
 async function api(path, body) {
-  const r = await fetch('/admin/' + path, body ? { method: 'POST', headers: {
-    'Content-Type': 'application/json', 'X-Chatly': 'admin' }, body: JSON.stringify(body) } : {});
-  if (r.status === 401) {
+  const headers = { 'Content-Type': 'application/json', 'X-Chatly': 'admin' };
+  if (mobileOwner) {
+    headers.Authorization = 'Bearer ' + accountToken;
+    if (ownerSession) headers['X-Owner-Session'] = ownerSession;
+  }
+  const r = await fetch((mobileOwner ? '/api/owner/' : '/admin/') + path, {
+    method: body ? 'POST' : 'GET', headers, body: body ? JSON.stringify(body) : undefined,
+  });
+  if (r.status === 401 || r.status === 403) {
     access(false);
     throw Error(path === 'login' ? 'Check your password and use a fresh code.' : 'Sign in to continue.');
   }
@@ -54,7 +73,26 @@ function failure(e) { $('#error').textContent = e.message; }
 login.onsubmit = async e => {
   e.preventDefault();
   try {
-    await api('login', Object.fromEntries(new FormData(login)));
+    $('#error').textContent = '';
+    const fields = Object.fromEntries(new FormData(login));
+    login.reset();
+    if (mobileOwner && !accountToken) {
+      const response = await fetch('/api/auth/login', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: fields.identifier, password: fields.accountPassword }),
+      });
+      if (response.status === 429) throw Error('Too many attempts. Try again in 15 minutes.');
+      const result = await response.json();
+      if (!response.ok || !result.user?.adminAvailable || !result.token) throw Error('Sign in with the verified owner account.');
+      accountToken = result.token;
+      stage(false);
+      return;
+    }
+    const session = await api('login', fields);
+    if (mobileOwner) {
+      ownerSession = session.token;
+      expiry = setTimeout(() => access(false), 3600000);
+    }
     login.reset();
     render('Overview');
   } catch (err) { failure(err); }

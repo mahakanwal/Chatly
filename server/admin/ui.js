@@ -110,4 +110,4 @@ $('#refresh').onclick = () => render(page, selected);
 setInterval(() => {
   if (!document.hidden && login.hidden && page === 'Overview') render(page);
 }, 60000);
-render('Overview');
+if (mobileOwner) access(false); else render('Overview');
