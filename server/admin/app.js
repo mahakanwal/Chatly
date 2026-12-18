@@ -18,7 +18,11 @@ function button(parent, label, fn, cls) {
 }
 function palette(dark) {
   document.documentElement.classList.toggle('dark', dark);
-  $('#theme').textContent = dark ? 'Light mode' : 'Dark mode';
+  const theme = $('#theme');
+  theme.title = dark ? 'Light mode' : 'Dark mode';
+  theme.setAttribute('aria-label', theme.title);
+  theme.replaceChildren();
+  icon(theme, dark ? 'sun' : 'moon');
   if (chart) drawSeries();
 }
 palette(localStorage.mode ? localStorage.mode === 'dark' : true);

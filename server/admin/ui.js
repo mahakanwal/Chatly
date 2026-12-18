@@ -95,7 +95,8 @@ async function render(next, id, before = '') {
       api('events?kind=alert').catch(() => null) : null]);
     if (generation !== current) return;
     access(true);
-    $('#title').textContent = page === 'Overview' ? 'Admin dashboard' : page;
+    $('#title').textContent = id ? 'Account details' : page;
+    $('#updated').textContent = '';
     for (const b of document.querySelectorAll('nav button')) b.classList.toggle('selected', b.textContent === page);
     clearChart();
     view.replaceChildren();
@@ -106,7 +107,18 @@ async function render(next, id, before = '') {
     if (current === generation) { clearChart(); view.replaceChildren(); failure(e); }
   }
 }
-for (const b of document.querySelectorAll('nav button')) b.onclick = () => render(b.textContent);
+for (const [idx,b] of [...document.querySelectorAll('nav button')].entries()) {
+  const name = b.textContent;
+  icon(b, ['home','people','flag','bell','history'][idx]);
+  b.onclick = () => { window.scrollTo(0,0); render(name); };
+}
+for (const id of ['exit','refresh']) {
+  const b = $('#' + id);
+  b.title = b.textContent;
+  b.setAttribute('aria-label', b.title);
+  b.replaceChildren();
+  icon(b,id);
+}
 $('#refresh').onclick = () => render(page, selected);
 setInterval(() => {
   if (!document.hidden && login.hidden && page === 'Overview') render(page);

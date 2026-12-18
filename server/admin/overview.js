@@ -1,6 +1,13 @@
 'use strict';
 let span = 7, field = 'active', series = [];
 const icons = {
+  sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M12 2v2 M12 20v2 M2 12h2 M20 12h2 M5 5l1.5 1.5 M17.5 17.5L19 19 M19 5l-1.5 1.5 M6.5 17.5L5 19',
+  moon:'M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z',
+  exit:'M10 4H4v16h6 M9 12h12 M16 7l5 5-5 5',
+  refresh:'M20 10A8.5 8.5 0 1 0 19 17 M20 4v6h-6',
+  home:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+  bell:'M5 10a7 7 0 0 1 14 0v4l2 3H3l2-3z M10 20q2 3 4 0',
+  history:'M3 11a9 9 0 1 1 2 7 M3 5v6h6 M12 7v5l3 2',
   people: 'M16 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2 M13 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0 M17 4a3.5 3.5 0 0 1 0 7 M18 14q4 1 3 6',
   online: 'M2 12h5l3-8 4 16 3-8h5',
   join: 'M16 20v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2 M13 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0 M19 7v6 M16 10h6',
@@ -49,12 +56,12 @@ function drawSeries() {
     type:'line',
     data:{labels:days.map(d=>fmt(d.date,span===7?{weekday:'short'}:{month:'short',day:'numeric'})),
       datasets:[{label,data:values,borderColor:accent,borderWidth:2.7,cubicInterpolationMode:'monotone',
-        fill:true,pointRadius:span===7?3:0,pointHoverRadius:5,pointBackgroundColor:accent,pointBorderWidth:0,
+        fill:true,pointRadius:ctx=>ctx.dataIndex===days.length-1?4:0,pointHoverRadius:5,pointBackgroundColor:accent,pointBorderWidth:0,
         backgroundColor:({chart:c})=>{
           const area=c.chartArea;
           if(!area) return 'transparent';
           const gradient=c.ctx.createLinearGradient(0,area.top,0,area.bottom);
-          gradient.addColorStop(0,accent+'66');
+          gradient.addColorStop(0,accent+'88');
           gradient.addColorStop(1,accent+'02');
           return gradient;
         }}]},
@@ -70,6 +77,7 @@ function drawSeries() {
 }
 function overview(s, flags) {
   series=s.days;
+  $('#updated').textContent = 'Updated ' + new Date(s.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
   const grid=add(view,'div',null,'grid');
   for(const [name,value,key] of [['Total users',s.users,'people'],['Online now',s.online,'online'],
     ['New today',s.days.at(-1).joins,'join'],['Open reports',s.reports,'flag']]){
@@ -124,6 +132,6 @@ function overview(s, flags) {
     add(body,'span',name);
     add(body,'strong',n.toLocaleString());
   }
-  add(view,'p','Updated '+date(s.at)+' · Refreshes every minute','foot');
+  add(view,'p','Refreshes every minute','foot');
   drawSeries();
 }
