@@ -91,18 +91,19 @@ async function render(next, id, before = '') {
     page === 'Reports' ? 'reports?closed=' + (closed ? '1' : '') + '&before=' + before :
     'events?kind=' + (page === 'Alerts' ? 'alert' : 'audit');
   try {
-    const data = await api(path);
+    const [data, flags] = await Promise.all([api(path), next === 'Overview' ?
+      api('events?kind=alert').catch(() => null) : null]);
     if (generation !== current) return;
     access(true);
-    $('#title').textContent = page;
+    $('#title').textContent = page === 'Overview' ? 'Admin dashboard' : page;
     for (const b of document.querySelectorAll('nav button')) b.classList.toggle('selected', b.textContent === page);
-    chart = null;
+    clearChart();
     view.replaceChildren();
-    if (page === 'Overview') overview(data);
+    if (page === 'Overview') overview(data, flags);
     else if (id) profile(data);
     else list(data, before);
   } catch (e) {
-    if (current === generation) { view.replaceChildren(); failure(e); }
+    if (current === generation) { clearChart(); view.replaceChildren(); failure(e); }
   }
 }
 for (const b of document.querySelectorAll('nav button')) b.onclick = () => render(b.textContent);

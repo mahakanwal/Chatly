@@ -19,9 +19,9 @@ function button(parent, label, fn, cls) {
 function palette(dark) {
   document.documentElement.classList.toggle('dark', dark);
   $('#theme').textContent = dark ? 'Light mode' : 'Dark mode';
-  chart?.();
+  if (chart) drawSeries();
 }
-palette(localStorage.mode ? localStorage.mode === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
+palette(localStorage.mode ? localStorage.mode === 'dark' : true);
 $('#theme').onclick = () => {
   const dark = !document.documentElement.classList.contains('dark');
   localStorage.mode = dark ? 'dark' : 'light';
@@ -45,7 +45,7 @@ function access(ok) {
     clearTimeout(expiry);
     stage(mobileOwner);
     generation++;
-    chart = null;
+    clearChart();
     view.replaceChildren();
     dialog.close();
     login.reset();
@@ -100,58 +100,6 @@ login.onsubmit = async e => {
 $('#exit').onclick = async () => {
   try { await api('logout', {}); access(false); } catch (e) { failure(e); }
 };
-function overview(s) {
-  const grid = add(view, 'div', null, 'grid');
-  const joins = n => s.days.slice(-n).reduce((a, d) => a + d.joins, 0);
-  for (const [label, n] of Object.entries({
-    'Registered users': s.users, 'Online now': s.online, 'Open reports': s.reports,
-    'New today': joins(1), 'New in 7 days': joins(7), 'New in 30 days': joins(30),
-    Messages: s.messages, Images: s.images, 'Call attempts': s.calls,
-  })) {
-    const card = add(grid, 'article');
-    add(card, 'p', label);
-    add(card, 'strong', n.toLocaleString());
-  }
-  const box = add(view, 'article');
-  add(box, 'h2', 'Activity over 30 days');
-  add(box, 'p', 'Daily active senders and new accounts · UTC');
-  const canvas = add(box, 'canvas');
-  canvas.setAttribute('aria-label', 'Daily senders and signups. Expand daily values below for details.');
-  chart = () => {
-    const w = canvas.clientWidth, h = 240;
-    canvas.width = w * 2;
-    canvas.height = h * 2;
-    const c = canvas.getContext('2d');
-    c.scale(2, 2);
-    const color = name => getComputedStyle(document.documentElement).getPropertyValue('--' + name);
-    const max = Math.max(4, ...s.days.flatMap(d => [d.active, d.joins]));
-    const step = Math.ceil(max / 4);
-    const x = i => 42 + (w - 70) * i / 29;
-    c.font = '12px system-ui';
-    for (let i = 0; i <= 4; i++) {
-      c.fillStyle = color('line');
-      c.fillRect(40, 207 - i * 41, w - 60, 1);
-      c.fillStyle = color('sub');
-      c.fillText(i * step, 0, 211 - i * 41);
-      c.fillText(s.days[Math.round(i * 29 / 4)].date.slice(5), x(i * 29 / 4) - 15, 231);
-    }
-    for (const [field, label, offset, col] of [['active', 'Senders', 8, 'red'], ['joins', 'Signups', 118, 'blue']]) {
-      c.fillStyle = c.strokeStyle = color(col);
-      c.fillRect(offset, 8, 12, 4);
-      c.fillText(label, offset + 18, 14);
-      c.lineWidth = 2.5;
-      c.beginPath();
-      s.days.forEach((d, i) => c.lineTo(x(i), 207 - d[field] * 41 / step));
-      c.stroke();
-    }
-  };
-  chart();
-  const details = add(box, 'details');
-  add(details, 'summary', 'Daily values');
-  for (const d of s.days) add(details, 'p', d.date + ' · ' + d.active + ' senders · ' + d.joins + ' signups');
-  add(view, 'p', 'Updated ' + date(s.at) + ' · Refreshes every minute. Counts reflect stored records.');
-}
-window.addEventListener('resize', () => chart?.());
 const statusOf = u => u.banned ? 'Banned' : Date.parse(u.suspendedUntil) > Date.now() ?
   'Suspended until ' + date(u.suspendedUntil) : u.online ? 'Online' : 'Offline';
 function inspect(parent, id) {
