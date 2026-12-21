@@ -28,6 +28,7 @@ function conversation(){
  bubble('Okay, I’m packing already!',true);
  bubble('See you at 7? ☀️',false);
  }
+ openPerson=person;$('.type input').value=drafts[person]||'';
  const thread=$('.thread');
  for(const entry of history[person])bubble(...entry);
  if(history[person].length)thread.scrollTop=thread.scrollHeight;
@@ -38,7 +39,10 @@ function conversation(){
  history[person].push([text,true]);bubble(text,true);icons();input.value='';thread.scrollTop=thread.scrollHeight;
  };
 }
+const drafts = {};
+let openPerson=0;
 function render(index){
+ if($('.type input'))drafts[openPerson]=$('.type input').value;
  current=(index+4)%4;
  $('#scene').textContent=names[current];
  all('#dots button').forEach((b,i)=>b.classList.toggle('on',i===current));
@@ -60,12 +64,12 @@ names.forEach((name,i)=>{const b=document.createElement('button');b.setAttribute
 document.addEventListener('click',e=>{
  const item=e.target.closest('[data-page]');if(!item)return;
  render(+item.dataset.page);
- if(item.closest('.cards')){show.classList.add('active');show.scrollIntoView({block:'center'})}
+ if(item.closest('.cards')){show.classList.add('active');focusTour()}
 });
 $('#prev').onclick=()=>render(current-1);
 $('#next').onclick=()=>render(current+1);
 $('#try').onclick=()=>{
- person=0;render(0);show.classList.add('active');show.scrollIntoView({block:'center'});
+ person=0;render(0);show.classList.add('active');focusTour();
  $('.type input').focus({preventScroll:true});
 };
 $('.stage').onpointermove=e=>{
@@ -74,7 +78,7 @@ $('.stage').onpointermove=e=>{
  device.style.setProperty('--ry',-14+20*((e.clientX-rect.left)/rect.width-.5)+'deg');
  device.style.setProperty('--rx',4-14*((e.clientY-rect.top)/rect.height-.5)+'deg');
 };
-$('.stage').onpointerleave=()=>{device.removeAttribute('style');show.classList.remove('active')};
+$('.stage').onpointerleave=()=>{device.style.removeProperty('--rx');device.style.removeProperty('--ry');show.classList.remove('active')};
 let start;
 device.ontouchstart=e=>start=e.touches[0].clientX;
 device.ontouchend=e=>{const diff=start-e.changedTouches[0].clientX;if(Math.abs(diff)>65&&e.target.tagName!=='INPUT')render(current+Math.sign(diff))};

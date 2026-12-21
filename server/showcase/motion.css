@@ -12,3 +12,20 @@
   .thread .bubble:last-child{animation:pop-in .32s ease-out}
   @keyframes pop-in{from{opacity:0;transform:translateY(8px) scale(.97)}}
 }
+
+/* Keep the phone in view while the visitor scrolls through four scenes. */
+@media (prefers-reduced-motion:no-preference){
+ body{overflow-x:clip}
+ .guided #journey:after{content:"";display:block;height:var(--travel)}
+ .guided .hero{position:sticky;top:var(--pin)}
+ .guided #device{transition:transform .14s ease-out;transform:rotateX(var(--pitch,4deg)) rotateY(var(--turn,-14deg)) rotateZ(var(--roll,8deg)) scale(var(--size,1))}
+ .guided .show:not(.moving) #device{transform:rotateX(var(--rx,4deg)) rotateY(var(--ry,-14deg)) rotateZ(8deg)}
+ .guided .show.active #device,.guided #device:focus-within{transform:rotate(0) scale(1.01)}
+ .guided .orbit{transform:translate(-50%,-50%) rotate(var(--spin,0deg));transition:transform .18s ease-out}
+ @media(max-width:760px){
+  .guided #journey:after{display:none}
+  .guided .hero{position:relative;top:auto;justify-content:flex-start}
+  .guided .show{position:sticky;top:var(--pin)}
+  .guided .hero:after{content:"";display:block;height:var(--travel);flex:none}
+ }
+}
