@@ -50,7 +50,7 @@ function render(index){
  else{
  display.innerHTML='<div class="phoneTitle">'+(current===3?'Overview':names[current])+'</div>';
  if(current===3){
- display.insertAdjacentHTML('beforeend','<div class="mini"><small>Sample owner dashboard</small><div class="metrics">'+['Total users|1,248','Online now|186','New today|32','Open reports|7'].map(s=>'<div>'+s.split('|')[0]+'<b>'+s.split('|')[1]+'</b></div>').join('')+'</div><article>User activity<svg viewBox="0 0 240 110"><path d="M0 94Q20 42 55 62T118 42T174 33T239 9" fill="none" stroke="#fa554c" stroke-width="4"/></svg><small>Active senders · Last 7 days</small></article><article>Needs review<p>Repeated messages · 2</p><p>Suspicious links · 1</p></article></div>');
+ dashboard();
  }else contacts.forEach((name,k)=>{
  const b=document.createElement('button');b.className='person';
  b.innerHTML=avatar(k)+'<span class="who">'+name+'<small>'+(current===1?['See you at 7?','Meera sent a photo','See you at 9.','New logo is ready!','Thank you ✨','Voice message'][k]:['Incoming call','Outgoing call','Missed call'][k%3])+'</small></span>'+(current===1?'<small>'+(9-k)+':24 AM</small>':icon(k%2?'phone':'video'));
@@ -64,12 +64,12 @@ names.forEach((name,i)=>{const b=document.createElement('button');b.setAttribute
 document.addEventListener('click',e=>{
  const item=e.target.closest('[data-page]');if(!item)return;
  render(+item.dataset.page);
- if(item.closest('.cards')){show.classList.add('active');focusTour()}
+ if(item.closest('.cards')){show.classList.add('active');show.scrollIntoView({block:'center'})}
 });
 $('#prev').onclick=()=>render(current-1);
 $('#next').onclick=()=>render(current+1);
 $('#try').onclick=()=>{
- person=0;render(0);show.classList.add('active');focusTour();
+ person=0;render(0);show.classList.add('active');show.scrollIntoView({block:'center'});
  $('.type input').focus({preventScroll:true});
 };
 $('.stage').onpointermove=e=>{
@@ -97,3 +97,40 @@ for(const [name,hex] of Object.entries({Coral:'#ef433b',Indigo:'#564eea',Ocean:'
  $('#colors').append(b);
 }
 $('#colors button').click();render(0);
+
+function dashboard(){
+ display.innerHTML=`<div class="overview">
+ <div class="admin-head"><img src="chatly.png" alt="">Chatly <small>ADMIN</small><span>Sample data</span></div>
+ <div class="admin-title">Overview</div>
+ <div class="metrics"></div>
+ <div class="activity"><div class="period">User activity <span>Last 7 days</span></div>
+ <div class="toggle"><button>Active senders</button><button>New accounts</button></div>
+ <svg viewBox="0 0 268 124" role="img"></svg></div>
+ <div class="review">Needs review <span>7 reports</span></div></div>`;
+ for(const [title,count,symbol] of [['Total users','1,248','users'],['Online now','186','signal'],['New today','32','plus'],['Open reports','7','shield-check']]){
+  $('.metrics').insertAdjacentHTML('beforeend','<div>'+icon(symbol)+title+'<strong>'+count+'</strong></div>');
+ }
+ const chart=$('.activity svg');
+ function plot(index){
+  const values=index?[8,13,10,19,25,22,32]:[170,215,194,281,320,171,210];
+  const max=index?40:400;
+  const y=v=>102-92*v/max;
+  let line='M32 '+y(values[0]);
+  let grid='';
+  for(let i=0;i<=4;i++){
+   const top=10+i*23;
+   grid+='<text x="0" y="'+(top+3)+'">'+max*(4-i)/4+'</text><path stroke="#303640" d="M32 '+top+'h224"/>';
+  }
+  values.forEach((v,i)=>{
+   const x=32+i*37;
+   if(i)line+=' C'+(x-19)+' '+y(values[i-1])+' '+(x-18)+' '+y(v)+' '+x+' '+y(v);
+   grid+='<text text-anchor="middle" x="'+x+'" y="119">'+['Thu','Fri','Sat','Sun','Mon','Tue','Wed'][i]+'</text>';
+  });
+  chart.innerHTML=`<defs><linearGradient id="area" x2="0" y2="1"><stop stop-color="#ff534a" stop-opacity=".48"/><stop offset="1" stop-color="#ff534a" stop-opacity=".01"/></linearGradient></defs>
+  ${grid}<path fill="url(#area)" d="${line} V102 H32Z"/><path stroke="#ff655d" stroke-width="3" fill="none" d="${line}"/><circle cx="254" cy="${y(values[6])}" r="4" fill="#ff655d"/>`;
+  all('.toggle button').forEach((b,i)=>b.setAttribute('aria-pressed',i===index));
+  chart.setAttribute('aria-label',(index?'New accounts':'Active senders')+' over seven days: '+values.join(', '));
+ }
+ all('.toggle button').forEach((b,i)=>b.onclick=()=>plot(i));
+ plot(0);
+}
