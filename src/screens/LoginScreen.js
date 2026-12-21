@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
 import { createThemeStyles } from '../context/ThemeContext';
 import { api } from '../api/client';
 import { APP_NAME } from '../config';
@@ -37,7 +36,7 @@ export default function LoginScreen({ navigation }) {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={[styles.logo, raised]}>
-            <Ionicons name="chatbubbles" size={38} color={colors.accent} />
+            <Image source={require('../../assets/icon.png')} style={{ width: 84, height: 84, borderRadius: 23 }} />
           </View>
           <Text style={styles.title}>Welcome to {APP_NAME}</Text>
           <Text style={styles.subtitle}>Log in with your email or username.</Text>
@@ -97,7 +96,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   logo: {
     width: 84,
     height: 84,
-    borderRadius: 42,
+    borderRadius: 23,
     backgroundColor: colors.raised,
     alignItems: 'center',
     justifyContent: 'center',
