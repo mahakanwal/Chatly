@@ -16,6 +16,7 @@ const { startMomentCleanup } = require('./services/moments');
 const app = express();
 app.set('trust proxy', 1); // Render / Railway sit behind a proxy
 app.use(helmet());
+app.use('/showcase', express.static(require('node:path').join(__dirname, '../showcase')));
 if (process.env.ADMIN_ENABLED === 'true' && process.env.ADMIN_WEB_ENABLED === 'true') app.use('/admin', require('./routes/admin'));
 if (process.env.ADMIN_ENABLED === 'true') {
   app.use('/owner', (req, res, next) => {
