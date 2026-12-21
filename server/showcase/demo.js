@@ -29,6 +29,7 @@ function conversation(){
  bubble('See you at 7? ☀️',false);
  }
  openPerson=person;$('.type input').value=drafts[person]||'';
+ $('.type input').onfocus=()=>{$('#hint').hidden=true};
  const thread=$('.thread');
  for(const entry of history[person])bubble(...entry);
  if(history[person].length)thread.scrollTop=thread.scrollHeight;
@@ -44,6 +45,7 @@ let openPerson=0;
 function render(index){
  if($('.type input'))drafts[openPerson]=$('.type input').value;
  current=(index+4)%4;
+ $('#hint').hidden=current!==0 || history[person].length>0;
  $('#scene').textContent=names[current];
  all('#dots button').forEach((b,i)=>b.classList.toggle('on',i===current));
  if(!current)conversation();
@@ -64,7 +66,7 @@ names.forEach((name,i)=>{const b=document.createElement('button');b.setAttribute
 document.addEventListener('click',e=>{
  const item=e.target.closest('[data-page]');if(!item)return;
  render(+item.dataset.page);
- if(item.closest('.cards')){show.classList.add('active');show.scrollIntoView({block:'center'})}
+ if(item.closest('.cards,.steps')){show.classList.add('active');show.scrollIntoView({block:'center'})}
 });
 $('#prev').onclick=()=>render(current-1);
 $('#next').onclick=()=>render(current+1);
@@ -134,3 +136,16 @@ function dashboard(){
  all('.toggle button').forEach((b,i)=>b.onclick=()=>plot(i));
  plot(0);
 }
+
+$('#hint').onclick=$('#write').onclick=()=>$('#try').click();
+$('#picture').onclick=()=>{
+ person=0;
+ render(0);
+ show.scrollIntoView({block:'center',behavior:'instant'});
+ $('.photo button').click();
+};
+all('.offer').forEach(link=>{
+ link.href='https://wa.me/923194743468?text='+encodeURIComponent('Hi! I’d like to discuss '+link.dataset.interest+' for Chatly. Could you share pricing and next steps?');
+ link.target='_blank';
+ link.rel='noopener noreferrer';
+});

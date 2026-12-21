@@ -3,11 +3,11 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="preload" href="./manrope.woff2" as="font" type="font/woff2" crossorigin><title>Chatly — Your own branded messaging app</title>
 <meta name="description" content="Try Chatly's interactive messaging demo. Explore group chats, calls and owner tools, then discuss branding or source code options.">
-<link rel="icon" href="./chatly.png"><link rel="stylesheet" href="./site.css"><link rel="stylesheet" href="./sections.css?v=6"><link rel="stylesheet" href="./motion.css"><script defer src="./demo.js?v=6"></script><script defer src="./motion.js"></script>
+<link rel="icon" href="./chatly.png"><link rel="stylesheet" href="./site.css"><link rel="stylesheet" href="./sections.css?v=7"><link rel="stylesheet" href="./motion.css"><script defer src="./demo.js?v=7"></script><script defer src="./motion.js"></script>
 </head>
 <body id="top">
 <header class="wrap"><a href="#top" class="brand"><img src="chatly.png" alt="">Chatly</a>
-<nav><a href="#tour">Product tour</a><a href="#features">Features</a><a href="#custom">Branding</a><a href="#faq">FAQ</a></nav>
+<nav><a href="#tour">Product tour</a><a href="#features">Features</a><a href="#custom">Branding</a><a href="#options">Options</a><a href="#faq">FAQ</a></nav>
 <a class="btn dark contact">Get in touch <i data-i="arrow-up-right"></i></a></header>
 <main>
 <section class="hero wrap" id="tour">
@@ -24,9 +24,18 @@
 <div class="status"><b>9:41</b><span></span><i data-i="signal"></i><i data-i="wifi"></i><i data-i="battery-full"></i></div>
 <div id="screen"></div><div class="home"></div></div></div>
 </div>
+<button id="hint" aria-label="Try the demo by typing a message"><i data-i="message-circle"></i> Tap to chat
+<svg viewBox="0 0 74 54" preserveAspectRatio="none" aria-hidden="true"><path d="M65 3Q69 46 7 44M20 32L6 44L21 51"/></svg></button>
 <div class="controls"><button aria-label="Previous screen" id="prev"><i data-i="arrow-left"></i></button><div><b id="scene" aria-live="polite">Chat</b><div id="dots"></div></div><button aria-label="Next screen" id="next"><i data-i="arrow-right"></i></button></div>
-<small class="note">Interactive preview · Sample data</small></div>
+<small class="note">Swipe or use the arrows · Sample data</small></div>
 </section>
+<section class="walk wrap" aria-label="Demo instructions">
+<div class="eyebrow">QUICK TOUR</div><h2>Give it a try.</h2>
+<div class="steps">
+<button id="write"><span>01</span><strong>Send a message ↗</strong><p>Type in the phone and tap send. Your message stays in this page.</p></button>
+<button id="picture"><span>02</span><strong>Open a photo ↗</strong><p>Tap the campsite photo to see it full size. Close it to return to the chat.</p></button>
+<button data-page="3"><span>03</span><strong>Switch the chart ↗</strong><p>Compare active senders and new accounts using sample dashboard data.</p></button>
+</div></section>
 <section class="features" id="features"><div class="wrap">
 <div class="eyebrow">INSIDE CHATLY</div><h2>From first hello to<br>full community.</h2>
 <div class="cards">
@@ -40,6 +49,16 @@
 <div id="colors"></div><a class="btn hot contact">Discuss my version <i data-i="arrow-up-right"></i></a></div>
 <div class="sample"><article><div class="logo"><i data-i="message-circle"></i><b id="word">Chatly</b></div><p>Team lounge</p><span>Look what just arrived 👀</span><span>Love the new look!</span><div class="field">Type a message <i data-i="send"></i></div></article></div>
 </section>
+<section id="options"><div class="wrap">
+<div class="eyebrow">BUYING OPTIONS</div><h2>What do you need?</h2>
+<div class="offers">
+<article><i data-i="smartphone"></i><h3>A branded app</h3><p>For a business or community that wants its own messaging space.</p>
+<ul><li>Your name, logo and colors</li><li>Android test build for review</li><li>Hosting and support scoped to your needs</li></ul>
+<a class="btn dark offer" data-interest="a branded Android app">Ask for a quote <i data-i="arrow-up-right"></i></a></article>
+<article><i data-i="messages-square"></i><h3>Source code & handover</h3><p>For a team that wants to build on Chatly and manage its own deployment.</p>
+<ul><li>React Native app and Node.js backend</li><li>Owner dashboard and moderation tools</li><li>Licensing and exclusivity agreed in writing</li></ul>
+<a class="btn dark offer" data-interest="source code and licensing options">Discuss licensing <i data-i="arrow-up-right"></i></a></article>
+</div></div></section>
 <section id="faq" class="wrap faq"><h2>Before you buy.</h2>
 <details><summary>Can I test the app first?</summary>Yes. Explore the simulated phone above or request an Android test APK on WhatsApp. The phone mockup illustrates the product. An iOS build is not currently offered.</details>
 <details><summary>What can I customize?</summary>Start with your name, logo and colors. Share any changes you need to screens or features so they can be included in your quote.</details>
@@ -57,7 +76,7 @@
 <div class="about"><a class="brand" href="#top"><img src="chatly.png" alt="">Chatly</a>
 <p>Messaging, calls and community tools<br>in one app with your name on it.</p></div>
 <div><h3>Explore</h3><a href="#tour">Product tour</a><a href="#features">Features</a><a href="#custom">Brand studio</a></div>
-<div><h3>For buyers</h3><a href="#faq">FAQs</a><a class="contact" href="https://wa.me/923194743468">Request a demo ↗</a><a href="tel:+923194743468">+92 319 4743468</a></div>
+<div><h3>For buyers</h3><a href="#options">Buying options</a><a href="#faq">FAQs</a><a class="contact" href="https://wa.me/923194743468">Request a demo ↗</a><a href="tel:+923194743468">+92 319 4743468</a></div>
 </div>
 <div class="bottom"><span>© 2026 Chatly. All rights reserved.</span><a href="#top">Back to top <span>↑</span></a></div>
 </div></footer>
