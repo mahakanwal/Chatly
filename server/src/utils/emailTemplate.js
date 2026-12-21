@@ -77,7 +77,7 @@ function renderOtpEmail({ code, name = '', purpose = 'verify', expiresInMinutes 
         <!-- brand -->
         <tr>
           <td align="center" style="padding:0 0 20px 0;font-family:Arial,Helvetica,sans-serif;font-size:24px;font-weight:700;color:${BRAND.color};letter-spacing:0.3px;">
-            &#128172; ${esc(BRAND.name)}
+            <img alt="" width="36" height="36" style="vertical-align:middle;border-radius:9px" src="https://chatly-utce.onrender.com/showcase/chatly.png?v=07"> ${esc(BRAND.name)}
           </td>
         </tr>
         <!-- card -->

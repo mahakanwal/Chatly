@@ -280,7 +280,7 @@ async function landing(req, res) {
   res.set('Cache-Control', 'no-store');
   res.type('html').send(`<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title} - ${esc(appName)}</title>
+<link rel="icon" href="/showcase/chatly.png?v=07"><title>${title} - ${esc(appName)}</title>
 <style>
   body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0F1418;color:#F4F6F8;font-family:Arial,Helvetica,sans-serif}
   .card{max-width:380px;margin:24px;padding:32px 26px;background:#171C21;border-radius:20px;text-align:center}
@@ -289,7 +289,7 @@ async function landing(req, res) {
   .btn{display:inline-block;background:#E8473F;color:#fff;text-decoration:none;font-weight:700;padding:14px 26px;border-radius:999px}
   .hint{font-size:13px;margin:26px 0 10px}
   .code{font-family:'Courier New',monospace;font-size:20px;letter-spacing:2px;background:#1F262D;border-radius:12px;padding:12px;user-select:all}
-</style></head><body><div class="card"><h1>${title}</h1><p>${sub}</p>${button}</div></body></html>`);
+</style></head><body><div class="card"><img src="/showcase/chatly.png?v=07" width="64" height="64" alt="" style="border-radius:16px;margin-bottom:16px"><h1>${title}</h1><p>${sub}</p>${button}</div></body></html>`);
 }
 
 module.exports = router;

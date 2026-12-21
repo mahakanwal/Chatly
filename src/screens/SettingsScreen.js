@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   Alert,
   Platform,
+  Image,
   KeyboardAvoidingView,
   Pressable,
   ScrollView,
@@ -366,7 +367,7 @@ const confirmLogout = async () => {
             </View>
             <View style={styles.divider} />
             <View style={styles.infoRow}>
-              <Ionicons name="information-circle-outline" size={20} color={colors.accent} />
+              <Image source={require('../../assets/favicon.png')} style={{ width: 24, height: 24, borderRadius: 6 }} />
               <Text style={styles.infoText}>
                 {APP_NAME} version {Constants.expoConfig?.version || '1.0.0'}
               </Text>

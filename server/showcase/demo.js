@@ -102,7 +102,7 @@ $('#colors button').click();render(0);
 
 function dashboard(){
  display.innerHTML=`<div class="overview">
- <div class="admin-head"><img src="chatly.png" alt="">Chatly <small>ADMIN</small><span>Sample data</span></div>
+ <div class="admin-head"><img src="chatly.png?v=07" alt="">Chatly <small>ADMIN</small><span>Sample data</span></div>
  <div class="admin-title">Overview</div>
  <div class="metrics"></div>
  <div class="activity"><div class="period">User activity <span>Last 7 days</span></div>
