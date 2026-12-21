@@ -1,0 +1,14 @@
+.revealing{position:relative;visibility:hidden}
+.letter-layer{position:absolute;inset:0;visibility:visible;pointer-events:none;user-select:none;perspective:800px}
+.letter-layer span{position:absolute;display:block;transform-origin:50% 85%;white-space:pre}
+@media (prefers-reduced-motion:no-preference){
+  .btn i,.link i{transition:transform .32s cubic-bezier(.2,.8,.2,1)}
+  .btn:hover i:last-child{transform:translate(3px,-3px)}
+  .hot#try:hover i{transform:scale(1.15)}
+  .link:hover i{transform:translate(3px,3px)}
+  nav a{position:relative}
+  nav a:after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:2px;background:var(--red);transform:scaleX(0);transform-origin:left;transition:transform .3s}
+  nav a:hover:after,nav a:focus-visible:after{transform:scaleX(1)}
+  .thread .bubble:last-child{animation:pop-in .32s ease-out}
+  @keyframes pop-in{from{opacity:0;transform:translateY(8px) scale(.97)}}
+}
