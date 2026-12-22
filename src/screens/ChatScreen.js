@@ -35,6 +35,7 @@ import ActionSheet from '../components/ActionSheet';
 import ReactionSheet from '../components/ReactionSheet';
 import ChatBackground from '../components/ChatBackground';
 import PhotoEditor from '../components/PhotoEditor';
+import { savePhoto } from '../utils/savePhoto';
 import { captureFromCamera, pickDocument, pickFromLibrary } from '../utils/pickers';
 import { formatDayLabel, formatDuration, formatLastSeen, isSameDay, makeClientId, maxStatus, messagePreview } from '../utils/format';
 
@@ -467,6 +468,9 @@ export default function ChatScreen({ route, navigation }) {
       });
     }
     if (!m.deleted && m.text) opts.push({ label: 'Copy', icon: 'copy', onPress: () => Clipboard.setStringAsync(m.text) });
+    if (m.type === 'image' && m.media?.url && !m.viewOnce && !m.deleted) {
+      opts.push({ label: 'Save photo', icon: 'download-outline', onPress: () => savePhoto(m.media.url) });
+    }
     if (m.canReport && !mine && !isAI && !m.viewOnce && !m.deleted && !m.pending && !m.failed && m.type !== 'system') {
       opts.push({ label: 'Report message', icon: 'flag', onPress: () => {
         const notice = 'Share this message text or caption and sender ID with Chatly moderation? No other messages or media will be shared.';
@@ -491,7 +495,7 @@ export default function ChatScreen({ route, navigation }) {
   }, [actionMsg, user._id, isAI]);
 
   const openMedia = useCallback(
-    (m) => navigation.navigate('MediaViewer', { type: m.type, url: m.media?.url, name: m.media?.name }),
+    (m) => navigation.navigate('MediaViewer', { type: m.type, url: m.media?.url, name: m.media?.name, viewOnce: !!m.viewOnce }),
     [navigation]
   );
   const onLongPress = useCallback((m) => {

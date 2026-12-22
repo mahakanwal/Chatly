@@ -210,12 +210,13 @@ function MessageBubble({ bubbleTint, message, isMine, myId, peerName, senderName
   const isText = !m.deleted && m.type === 'text';
 
   const grouped = groupReactions(m.reactions, myId);
+  const showOptions = !m.pending && !uploading && onLongPress ? () => onLongPress(m) : undefined;
   return (
     <View style={[styles.col, { alignItems: isMine ? 'flex-end' : 'flex-start' }]}>
     <View style={[styles.row, isMine && styles.outgoing, (isMedia || isAudio) && styles.mediaRow, isText && styles.textMessageRow]}>
       <Pressable
         onPress={handlePress}
-        onLongPress={() => !m.pending && !uploading && onLongPress(m)}
+        onLongPress={showOptions}
         delayLongPress={300}
         style={[bubbleStyle, isMedia && styles.mediaBubble, isAudio && styles.audioBubble, isText && styles.textBubble]}
         hitSlop={isText ? 4 : undefined}
@@ -233,6 +234,12 @@ function MessageBubble({ bubbleTint, message, isMine, myId, peerName, senderName
         {body}
       </Pressable>
       {isText ? <Meta message={m} isMine={isMine} outside /> : null}
+      {showOptions && (
+        <Pressable accessibilityRole="button" accessibilityLabel="Message options" hitSlop={3}
+          onPress={showOptions} style={({ pressed }) => [styles.arrow, { opacity: pressed ? 0.6 : 1 }]}>
+          <Ionicons name="chevron-down" size={15} color="#FFFFFF" />
+        </Pressable>
+      )}
     </View>
     {isMine && m.failed ? (
       <Pressable onPress={() => onRetry(m)} style={styles.retry} accessibilityRole="button" hitSlop={6}>
@@ -261,6 +268,8 @@ export default memo(MessageBubble);
 
 const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   col: { paddingHorizontal: 0 },
+  arrow: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center',
+    marginHorizontal: 3, backgroundColor: 'rgba(15,20,26,0.43)' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -279,6 +288,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     paddingVertical: 5,
   },
   bubble: {
+    flexShrink: 1,
     maxWidth: '82%',
     borderRadius: 18,
     paddingHorizontal: 12,

@@ -2,7 +2,7 @@ import { systemType } from '../systemType';
 import React, { useState } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Image } from 'expo-image';
+import PhotoEditor from '../components/PhotoEditor';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../theme';
@@ -29,7 +29,7 @@ export default function MomentComposerScreen({ route, navigation }) {
   const [busy, setBusy] = useState(false);
   const bgColor = MOMENT_COLORS[colorIdx];
 
-  const share = async () => {
+  const share = async (caption = text, attachment = file) => {
     if (busy) return;
     if (isText && !text.trim()) return;
     setBusy(true);
@@ -37,37 +37,37 @@ export default function MomentComposerScreen({ route, navigation }) {
       if (isText) {
         await api('/moments', { method: 'POST', body: { type: 'text', text: text.trim(), bgColor } });
       } else {
-        const { media } = await uploadFile('/media/upload', file, { duration: file.duration });
+        const { media } = await uploadFile('/media/upload', attachment, { duration: attachment.duration });
         await api('/moments', {
           method: 'POST',
           body: {
-            type: file.kind === 'video' ? 'video' : 'image',
-            text: text.trim(),
+            type: attachment.kind,
+            text: caption.trim(),
             media: {
               ...media,
-              width: media.width || file.width,
-              height: media.height || file.height,
-              duration: media.duration || file.duration,
+              width: media.width || attachment.width,
+              height: media.height || attachment.height,
+              duration: media.duration || attachment.duration,
             },
           },
         });
       }
-      navigation.goBack();
+      if (isText || file.kind !== 'image') navigation.goBack();
+      return true;
     } catch (err) {
       Alert.alert('Could not share moment', err.message);
       setBusy(false);
+      return false;
     }
   };
 
+  if (!isText && file.kind === 'image') {
+    return <PhotoEditor moment file={file} onClose={() => navigation.goBack()} onSend={share} />;
+  }
+
   return (
     <View style={[styles.root, { backgroundColor: isText ? bgColor : '#000' }]}>
-      {!isText ? (
-        file.kind === 'video' ? (
-          <VideoPreview uri={file.uri} />
-        ) : (
-          <Image source={{ uri: file.uri }} style={StyleSheet.absoluteFill} contentFit="contain" />
-        )
-      ) : null}
+      {!isText && <VideoPreview uri={file.uri} />}
 
       <SafeAreaView style={{ flex: 1 }}>
         <View style={styles.top}>
@@ -131,7 +131,7 @@ export default function MomentComposerScreen({ route, navigation }) {
               <Text style={styles.hint}>Visible to people you chat with for 24 hours</Text>
             )}
             <Pressable
-              onPress={share}
+              onPress={() => share()}
               disabled={busy || (isText && !text.trim())}
               style={[styles.send, isText && { backgroundColor: '#FFFFFF' }, (busy || (isText && !text.trim())) && { opacity: 0.5 }]}
               accessibilityRole="button"

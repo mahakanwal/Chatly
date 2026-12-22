@@ -1,4 +1,5 @@
 import { useMoments } from '../context/MomentsContext';
+import { useIsFocused } from '@react-navigation/native';
 import { systemType } from '../systemType';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -114,7 +115,8 @@ export default function MomentViewerScreen({ route, navigation }) {
   const momentId = moment?._id;
   const ready = moment?.type === 'text' || loadedId === momentId;
   const failed = failedId === momentId;
-  const paused = !active || holding || sending || typingReply || viewersOpen || !ready;
+  const focused = useIsFocused();
+  const paused = !focused || !active || holding || sending || typingReply || viewersOpen || !ready;
   useSocketEvent('moment:viewed', ({ momentId, viewCount }) => {
     setGroups(prev => prev.map(g => ({ ...g, moments: g.moments.map(m => m._id === momentId ? { ...m, viewCount } : m) })));
   });
@@ -369,6 +371,12 @@ export default function MomentViewerScreen({ route, navigation }) {
             </Text>
             <Text style={styles.headerTime}>{formatAgo(moment.createdAt)}</Text>
           </View>
+          {moment.type === 'image' && moment.media?.url && (
+            <Pressable onPress={() => navigation.navigate('MediaViewer', { type:'image', url:moment.media.url })}
+              style={styles.headerBtn} accessibilityLabel="Expand photo">
+              <Ionicons name="expand-outline" size={22} color="#FFFFFF" />
+            </Pressable>
+          )}
           {isMine ? (
             <Pressable onPress={deleteMoment} hitSlop={10} style={styles.headerBtn} accessibilityLabel="Delete moment">
               <Ionicons name="trash-outline" size={22} color="#FFFFFF" />

@@ -118,7 +118,7 @@ export default function ContactInfoScreen({ route, navigation }) {
               {media.map((m) => (
                 <Pressable
                   key={m._id}
-                  onPress={() => navigation.navigate('MediaViewer', { type: m.type, url: m.media?.url })}
+                  onPress={() => navigation.navigate('MediaViewer', { type: m.type, url: m.media?.url, viewOnce: !!m.viewOnce })}
                   style={styles.tile}
                 >
                   <Image

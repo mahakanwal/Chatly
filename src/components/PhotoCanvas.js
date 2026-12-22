@@ -7,6 +7,7 @@ const stickers = ['❤️','😂','😍','🔥','👍','✨','😎','🙈','🎉
 const clamp = (x, min, max) => Math.max(min, Math.min(max, x));
 
 const paths = {
+  download: 'M12 3v12M7 10l5 5 5-5M4 16v4h16v-4',
   close: 'M6 6l12 12M18 6L6 18',
   check: 'M4 12l5 5L20 6',
   undo: 'M9 4L3 10l6 6M4 10h10a7 7 0 0 1 7 7v2',
@@ -128,7 +129,7 @@ function paint(canvas, image, { box, layers }, draft) {
   ctx.restore();
 }
 
-export default function PhotoCanvas({ loadPhoto, onSubmit, onCancel }) {
+export default function PhotoCanvas({ loadPhoto, onSubmit, onCancel, moment = false }) {
   const canvas = useRef(null);
   const image = useRef(null);
   const gesture = useRef(null);
@@ -263,7 +264,7 @@ export default function PhotoCanvas({ loadPhoto, onSubmit, onCancel }) {
     if (finish) gesture.current = null;
   }
 
-  async function send() {
+  async function send(saveOnly = false) {
     if (busy || gesture.current) return;
     setBusy(true);
     try {
@@ -273,9 +274,11 @@ export default function PhotoCanvas({ loadPhoto, onSubmit, onCancel }) {
         paint(c, image.current, current);
         result = { data: c.toDataURL('image/jpeg',0.92), width: c.width, height: c.height };
       }
-      if (!await onSubmit(result, caption.trim())) throw new Error();
+      const done = await onSubmit(result, caption.trim(), saveOnly);
+      if (saveOnly) setBusy(false);
+      else if (!done) throw new Error();
     } catch {
-      setError('Could not send. Please try again.');
+      setError(saveOnly ? 'Could not save photo.' : 'Could not send. Please try again.');
       setBusy(false);
     }
   }
@@ -332,6 +335,7 @@ export default function PhotoCanvas({ loadPhoto, onSubmit, onCancel }) {
       .photoEdit .bg {font-size:17px;line-height:24px;width:24px;border-radius:5px;border:1px solid currentColor}
       .photoEdit .ink {line-height:23px;border-bottom:3px solid}
       .photoEdit .row .send {width:46px;height:46px}
+      .photoEdit .row .post {width:60px;border-radius:24px;font-size:15px}
       @media(max-height:420px) {.photoEdit header,.photoEdit .row {padding-block:3px}}
     `}</style>
     <header>
@@ -398,12 +402,13 @@ export default function PhotoCanvas({ loadPhoto, onSubmit, onCancel }) {
         placeholder="Text on photo" aria-label="Text on photo" value={draft.text}
         onChange={e => setDraft({ ...draft, text:e.target.value })} />
     </div> : !crop && <div className="row">
+      <Tool label="Save photo" icon="download" disabled={busy || (!current && !error)} onClick={() => send(true)} />
       <textarea key="caption" rows={caption.includes('\n') || caption.length > 25 ? 2 : 1} dir="auto"
-        placeholder="Add a caption…" aria-label="Photo caption" maxLength={8000}
+        placeholder={moment ? 'Moment caption…' : 'Add a caption…'} aria-label="Photo caption" maxLength={moment ? 700 : 8000}
         disabled={busy} value={caption} onFocus={() => setMode('Preview')}
         onChange={e => setCaption(e.target.value)} />
-      <Tool label={current || !error ? 'Send' : 'Send original'} className="send"
-        icon={busy ? null : 'send'} disabled={busy || (!current && !error)} onClick={send}>…</Tool>
+      <Tool label={moment ? 'Post moment' : current || !error ? 'Send' : 'Send original'} className={moment ? 'send post' : 'send'}
+        icon={busy || moment ? null : 'send'} disabled={busy || (!current && !error)} onClick={() => send()}>{busy ? '…' : 'Post'}</Tool>
     </div>}
   </div>;
 }

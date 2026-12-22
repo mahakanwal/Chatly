@@ -3,10 +3,11 @@ import { Modal, Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { File, Paths } from 'expo-file-system';
 import PhotoCanvas from './PhotoCanvas';
+import { savePhoto } from '../utils/savePhoto';
 
 const dom = { scrollEnabled: false, style: { flex: 1 }, containerStyle: { flex: 1 } };
 
-export default function PhotoEditor({ file, onClose, onSend }) {
+export default function PhotoEditor({ file, onClose, onSend, moment = false }) {
   const insets = useSafeAreaInsets();
   const sending = useRef(false);
   const close = async () => { if (!sending.current) onClose(); };
@@ -18,7 +19,7 @@ export default function PhotoEditor({ file, onClose, onSend }) {
     return 'data:' + file.type + ';base64,' + await source.base64();
   }
 
-  async function submit(result, caption = '') {
+  async function submit(result, caption = '', saveOnly = false) {
     if (sending.current) return false;
     sending.current = true;
     let temp;
@@ -37,6 +38,7 @@ export default function PhotoEditor({ file, onClose, onSend }) {
         attachment = { name, uri: temp?.uri || data, type: 'image/jpeg', kind: 'image',
           width, height, size: temp?.size || Math.floor(bytes.length * 0.75) };
       }
+      if (saveOnly) return await savePhoto(attachment.uri);
       if (!await onSend(caption.trim(), attachment)) return false;
       onClose();
       return true;
@@ -52,7 +54,7 @@ export default function PhotoEditor({ file, onClose, onSend }) {
   return (
     <Modal visible animationType="slide" onRequestClose={close}>
       <View style={{ flex: 1, backgroundColor: '#101116', paddingTop: insets.top, paddingBottom: insets.bottom }}>
-        <PhotoCanvas dom={dom} loadPhoto={loadPhoto} onCancel={close} onSubmit={submit} />
+        <PhotoCanvas dom={dom} moment={moment} loadPhoto={loadPhoto} onCancel={close} onSubmit={submit} />
       </View>
     </Modal>
   );

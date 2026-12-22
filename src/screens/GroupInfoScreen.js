@@ -260,7 +260,7 @@ export default function GroupInfoScreen({ route, navigation }) {
           {media.length ? (
             <View style={styles.grid}>
               {media.map((m) => (
-                <Pressable key={m._id} onPress={() => navigation.navigate('MediaViewer', { type: m.type, url: m.media?.url })} style={styles.tile}>
+                <Pressable key={m._id} onPress={() => navigation.navigate('MediaViewer', { type: m.type, url: m.media?.url, viewOnce: !!m.viewOnce })} style={styles.tile}>
                   <Image
                     source={{ uri: m.type === 'video' ? m.media?.thumbnail : m.media?.url }}
                     style={StyleSheet.absoluteFill}

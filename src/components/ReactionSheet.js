@@ -1,6 +1,6 @@
 import { systemType } from '../systemType';
 import React from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { radius } from '../theme';
@@ -49,6 +49,7 @@ export default function ReactionSheet({ visible, message, myId, onReact, options
             ))}
           </View>
           <Text style={styles.hint}>{myReaction ? 'Tap the same emoji again to remove your reaction' : 'Tap an emoji to react'}</Text>
+          <ScrollView style={{ flexGrow: 0 }}>
           {options.map((opt) => (
             <Pressable
               key={opt.label}
@@ -67,6 +68,7 @@ export default function ReactionSheet({ visible, message, myId, onReact, options
               <Text style={[styles.label, opt.destructive && { color: colors.danger }]}>{opt.label}</Text>
             </Pressable>
           ))}
+          </ScrollView>
         </Pressable>
       </Pressable>
     </Modal>
@@ -76,6 +78,7 @@ export default function ReactionSheet({ visible, message, myId, onReact, options
 const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' },
   sheet: {
+    maxHeight: '90%',
     backgroundColor: colors.surface,
     borderTopLeftRadius: radius.lg,
     borderTopRightRadius: radius.lg,
