@@ -1,3 +1,4 @@
+import { systemType } from '../systemType';
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { createThemeStyles } from '../context/ThemeContext';
@@ -28,7 +29,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     flex: 1,
     color: colors.text,
     fontSize: 22,
-    fontWeight: '700',
+    ...systemType.bold,
     marginLeft: 14,
   },
 }));

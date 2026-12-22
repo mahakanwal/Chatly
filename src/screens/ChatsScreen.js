@@ -1,3 +1,4 @@
+import { systemType } from '../systemType';
 import React, { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -32,6 +33,23 @@ export default function ChatsScreen({ navigation }) {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
+  const [match, setMatch] = useState(null);
+  const email = query.trim().toLowerCase();
+  const byEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+  React.useEffect(() => {
+    setMatch(null);
+    if (!byEmail) return;
+    let active = true;
+    const timer = setTimeout(async () => {
+      try {
+        const { users } = await api('/users/search?q=' + encodeURIComponent(email));
+        if (active) setMatch({ email, id: users[0]?._id });
+      } catch {
+        if (active) setMatch({ email, failed: true });
+      }
+    }, 400);
+    return () => { active = false; clearTimeout(timer); };
+  }, [email, byEmail]);
   const [filter, setFilter] = useState('all'); // all | unread | favourites | groups
   const [favSheet, setFavSheet] = useState(null);
 
@@ -145,10 +163,11 @@ export default function ChatsScreen({ navigation }) {
     else if (filter === 'groups') list = list.filter((c) => c.isGroup);
     const q = query.trim().toLowerCase();
     if (!q) return list;
+    if (byEmail) return list.filter(c => !c.isGroup && match?.email === q && match.id && c.peer._id === match.id);
     return list.filter(
       (c) => (c.peer.name || '').toLowerCase().includes(q) || (c.peer.phone || '').includes(q.replace(/\s/g, '')) || (c.peer.username || '').includes(q.replace(/^@/, ''))
     );
-  }, [conversations, query, filter, queued]);
+  }, [conversations, query, filter, queued, byEmail, match]);
 
   const toggleFavourite = useCallback(async () => {
     const conv = favSheet;
@@ -217,7 +236,9 @@ export default function ChatsScreen({ navigation }) {
         <TextInput
           value={query}
           onChangeText={setQuery}
-          placeholder="Search"
+          placeholder="Search chats by name, email or phone"
+          autoCapitalize="none"
+          autoCorrect={false}
           placeholderTextColor={colors.textMuted}
           style={styles.searchInput}
           returnKeyType="search"
@@ -280,11 +301,11 @@ export default function ChatsScreen({ navigation }) {
                   color={colors.accent}
                 />
               </View>
-              <Text style={styles.emptyTitle}>{error ? 'Could not load chats' : query ? 'No chats found' : emptyTitle}</Text>
+              <Text style={styles.emptyTitle}>{error ? 'Could not load chats' : byEmail && match?.email !== email ? 'Searching...' : byEmail && match?.failed ? 'Search unavailable' : query ? 'No chats found' : emptyTitle}</Text>
               <Text style={styles.emptyText}>
                 {error ||
                   (query
-                    ? 'Try a different name or number.'
+                    ? byEmail ? 'Use + to find someone by email in New chat.' : 'Try a different name, email or number.'
                     : filter === 'favourites'
                     ? 'Long-press a chat and tap Favourite to pin it here.'
                     : filter === 'groups'
@@ -324,7 +345,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     paddingTop: 8,
     paddingBottom: 16,
   },
-  title: { flex: 1, color: colors.text, fontSize: 30, fontWeight: '700', marginLeft: 14 },
+  title: { flex: 1, color: colors.text, fontSize: 30, ...systemType.bold, marginLeft: 14 },
   search: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -350,7 +371,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     borderColor: colors.border,
   },
   chipOn: { backgroundColor: colors.accent, borderColor: colors.accent },
-  chipText: { color: colors.textSecondary, fontSize: 12, fontWeight: '600' },
+  chipText: { color: colors.textSecondary, fontSize: 12, ...systemType.semibold },
   chipTextOn: { color: '#FFFFFF' },
   banner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 6 },
   bannerText: { color: colors.textMuted, fontSize: 13, marginLeft: 8 },
@@ -366,6 +387,6 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 20,
   },
-  emptyTitle: { color: colors.text, fontSize: 17, fontWeight: '700' },
+  emptyTitle: { color: colors.text, fontSize: 17, ...systemType.bold },
   emptyText: { color: colors.textMuted, fontSize: 14, marginTop: 8, textAlign: 'center', lineHeight: 20 },
 }));

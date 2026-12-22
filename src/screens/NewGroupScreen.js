@@ -1,3 +1,4 @@
+import { systemType } from '../systemType';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -310,7 +311,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   searchInput: { flex: 1, color: colors.text, marginLeft: 10, fontSize: 15, paddingVertical: 0 },
   row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 8 },
   rowBody: { flex: 1, marginLeft: 14, marginRight: 10 },
-  name: { color: colors.text, fontSize: 16, fontWeight: '700' },
+  name: { color: colors.text, fontSize: 16, ...systemType.bold },
   about: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
   check: {
     width: 24,
@@ -346,10 +347,10 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  label: { color: colors.textMuted, fontSize: 12, fontWeight: '600', marginTop: 4 },
+  label: { color: colors.textMuted, fontSize: 12, ...systemType.semibold, marginTop: 4 },
   input: { color: colors.text, fontSize: 16, paddingVertical: 8 },
   divider: { height: 1, backgroundColor: colors.divider, marginVertical: 8 },
-  section: { color: colors.textMuted, fontSize: 13, fontWeight: '600', marginHorizontal: 20, marginBottom: 10, marginTop: 4 },
+  section: { color: colors.textMuted, fontSize: 13, ...systemType.semibold, marginHorizontal: 20, marginBottom: 10, marginTop: 4 },
   memberWrap: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 14 },
   memberChip: { width: 70, alignItems: 'center', marginBottom: 12 },
   memberName: { color: colors.textSecondary, fontSize: 12, marginTop: 4, maxWidth: 64 },

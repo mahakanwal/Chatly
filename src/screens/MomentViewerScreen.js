@@ -1,6 +1,10 @@
+import { useMoments } from '../context/MomentsContext';
+import { systemType } from '../systemType';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  AppState,
+  ScrollView,
   Alert,
   Animated,
   Easing,
@@ -40,20 +44,22 @@ function durationFor(moment) {
     const secs = Math.min(Math.max(Number(moment.media?.duration) || 15, 3), 60);
     return secs * 1000;
   }
-  return moment.type === 'text' ? TEXT_MS : PHOTO_MS;
+  return moment.type === 'text' ? Math.max(TEXT_MS, (moment.text?.length || 0) * 55) : PHOTO_MS;
 }
 
-function VideoMoment({ uri, paused, onReady }) {
+function VideoMoment({ uri, paused, onReady, onError }) {
   const player = useVideoPlayer(uri, (p) => {
     p.loop = false;
   });
   useEffect(() => {
-    const sub = player.addListener('statusChange', ({ status }) => {
+    const update = ({ status }) => {
       if (status === 'readyToPlay') onReady();
-      if (status === 'error') onReady();
-    });
+      if (status === 'error') onError();
+    };
+    const sub = player.addListener('statusChange', update);
+    update(player);
     return () => sub.remove();
-  }, [player, onReady]);
+  }, [player, onReady, onError]);
   useEffect(() => {
     try {
       if (paused) player.pause();
@@ -69,11 +75,20 @@ function VideoMoment({ uri, paused, onReady }) {
 export default function MomentViewerScreen({ route, navigation }) {
   const { colors, styles } = useStyles();
   const { user } = useAuth();
+  const { markViewed, load } = useMoments();
   const insets = useSafeAreaInsets();
   const [groups, setGroups] = useState(route.params.groups || []);
   const [gi, setGi] = useState(route.params.index || 0);
   const [mi, setMi] = useState(() => (route.params.groups?.[route.params.index || 0] ? firstUnseen(route.params.groups[route.params.index || 0]) : 0));
-  const [ready, setReady] = useState(false);
+  const [restart, setRestart] = useState(0);
+  const [loadedId, setLoadedId] = useState(null);
+  const [failedId, setFailedId] = useState(null);
+  const [liking, setLiking] = useState(false);
+  const [active, setActive] = useState(AppState.currentState !== 'background');
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', state => setActive(state === 'active'));
+    return () => sub.remove();
+  }, []);
   const [holding, setHolding] = useState(false);
   const [typingReply, setTypingReply] = useState(false);
   const [viewersOpen, setViewersOpen] = useState(false);
@@ -96,7 +111,13 @@ export default function MomentViewerScreen({ route, navigation }) {
   const group = groups[gi];
   const moment = group ? group.moments[mi] : null;
   const isMine = group ? String(group.user._id) === String(user._id) : false;
-  const paused = holding || typingReply || viewersOpen || !ready;
+  const momentId = moment?._id;
+  const ready = moment?.type === 'text' || loadedId === momentId;
+  const failed = failedId === momentId;
+  const paused = !active || holding || sending || typingReply || viewersOpen || !ready;
+  useSocketEvent('moment:viewed', ({ momentId, viewCount }) => {
+    setGroups(prev => prev.map(g => ({ ...g, moments: g.moments.map(m => m._id === momentId ? { ...m, viewCount } : m) })));
+  });
   useSocketEvent('moment:reacted', ({ momentId, reactions }) => {
     setGroups((prev) =>
       prev.map((g) => ({ ...g, moments: g.moments.map((m) => (String(m._id) === String(momentId) ? { ...m, reactions } : m)) }))
@@ -104,6 +125,17 @@ export default function MomentViewerScreen({ route, navigation }) {
   });
 
   const close = useCallback(() => navigation.goBack(), [navigation]);
+
+  useSocketEvent('moment:deleted', ({ momentId: deleted }) => {
+    if (momentId === deleted) close();
+    else setGroups(prev => prev.map(g => ({ ...g, moments: g.moments.filter(m => m._id !== deleted) })));
+  });
+  useEffect(() => {
+    const expires = Date.parse(moment?.expiresAt);
+    if (!Number.isFinite(expires)) return;
+    const timer = setTimeout(close, Math.max(0, expires - Date.now()));
+    return () => clearTimeout(timer);
+  }, [moment?.expiresAt, close]);
 
   const goNext = useCallback(() => {
     if (!group) return close();
@@ -121,29 +153,31 @@ export default function MomentViewerScreen({ route, navigation }) {
       setGi(gi - 1);
       return setMi(groups[gi - 1].moments.length - 1);
     }
-    progress.setValue(0);
-    progressValue.current = 0;
+    setRestart(value => value + 1);
     return undefined;
-  }, [gi, mi, groups, progress]);
+  }, [gi, mi, groups]);
 
   const goNextRef = useRef(goNext);
   goNextRef.current = goNext;
 
-  // New moment on screen: reset the bar, mark as viewed
-  useEffect(() => {
+  // Reset before a cached video can report ready in its effect.
+  React.useLayoutEffect(() => {
     if (!moment) return;
     anim.current?.stop();
     progress.setValue(0);
     progressValue.current = 0;
-    setReady(moment.type === 'text');
-    if (!isMine && !moment.seen) {
-      api(`/moments/${moment._id}/view`, { method: 'POST' }).catch(() => {});
-      setGroups((prev) =>
-        prev.map((g, i) => (i === gi ? { ...g, moments: g.moments.map((m, j) => (j === mi ? { ...m, seen: true } : m)) } : g))
-      );
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [moment?._id]);
+    setReply('');
+    setFailedId(null);
+    setLoadedId(null);
+  }, [momentId, progress, restart]);
+
+  useEffect(() => {
+    if (!momentId || !ready || !active || isMine || moment.seen) return;
+    api('/moments/' + momentId + '/view', { method: 'POST' }).then(() => {
+      markViewed(momentId);
+      setGroups(prev => prev.map(g => ({ ...g, moments: g.moments.map(m => m._id === momentId ? { ...m, seen: true } : m) })));
+    }).catch(() => {});
+  }, [momentId, moment?.seen, ready, active, isMine, markViewed]);
 
   // Progress bar timer (pauses while holding, typing a reply or viewing the viewers list)
   useEffect(() => {
@@ -156,16 +190,27 @@ export default function MomentViewerScreen({ route, navigation }) {
     });
     return () => anim.current?.stop();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [moment?._id, paused]);
+  }, [moment?._id, paused, restart]);
 
   // A moment can disappear (deleted) — keep indexes valid
   useEffect(() => {
     if (!groups.length) close();
     else if (!group) close();
-    else if (!moment && group.moments.length) setMi(group.moments.length - 1);
+    else if (!group.moments.length) close();
+    else if (!moment) setMi(group.moments.length - 1);
   }, [groups, group, moment, close]);
 
-  const onReady = useCallback(() => setReady(true), []);
+  const onReady = useCallback(() => { setFailedId(null); setLoadedId(momentId); }, [momentId]);
+  const onError = useCallback(() => { setLoadedId(null); setFailedId(momentId); }, [momentId]);
+  const toggleLike = async () => {
+    if (!ready || liking) return;
+    setLiking(true);
+    try {
+      const { liked, likeCount } = await api('/moments/' + momentId + '/like', { method: 'POST' });
+      setGroups(prev => prev.map(g => ({ ...g, moments: g.moments.map(m => m._id === momentId ? { ...m, liked, likeCount } : m) })));
+    } catch (err) { Alert.alert('Could not update like', err.message); }
+    finally { setLiking(false); }
+  };
 
   const flash = (text) => {
     setToast(text);
@@ -236,6 +281,7 @@ export default function MomentViewerScreen({ route, navigation }) {
         onPress: async () => {
           try {
             await api(`/moments/${moment._id}`, { method: 'DELETE' });
+            load();
             setGroups((prev) =>
               prev
                 .map((g, i) => (i === gi ? { ...g, moments: g.moments.filter((m) => m._id !== moment._id) } : g))
@@ -263,22 +309,25 @@ export default function MomentViewerScreen({ route, navigation }) {
       {/* Content */}
       {moment.type === 'image' ? (
         <Image
-          key={moment._id}
+          key={moment._id + ':' + restart}
           source={{ uri: moment.media?.url }}
           style={StyleSheet.absoluteFill}
           contentFit="contain"
           cachePolicy="memory-disk"
           onLoad={onReady}
-          onError={onReady}
+          onError={onError}
         />
       ) : moment.type === 'video' ? (
-        <VideoMoment key={moment._id} uri={moment.media?.url} paused={paused && ready} onReady={onReady} />
+        <VideoMoment key={moment._id + ':' + restart} uri={moment.media?.url} paused={paused} onReady={onReady} onError={onError} />
       ) : (
         <View style={styles.textMoment}>
-          <Text style={styles.textMomentText}>{moment.text}</Text>
+          <Text adjustsFontSizeToFit numberOfLines={18} style={[styles.textMomentText, moment.text?.length > 100 && { fontSize: 18, lineHeight: 24 }]}>{moment.text}</Text>
         </View>
       )}
-      {!ready ? <ActivityIndicator size="large" color="#FFFFFF" style={StyleSheet.absoluteFill} /> : null}
+      {failed ? <View style={styles.textMoment}>
+        <Ionicons name="cloud-offline-outline" size={36} color="white" />
+        <Text style={styles.captionText}>Media unavailable. Tap right to skip.</Text>
+      </View> : !ready ? <ActivityIndicator size="large" color="#FFFFFF" style={StyleSheet.absoluteFill} /> : null}
 
       {/* Tap zones: left = previous, right = next, hold = pause */}
       <View style={StyleSheet.absoluteFill} pointerEvents={typingReply ? 'none' : 'auto'}>
@@ -359,7 +408,7 @@ export default function MomentViewerScreen({ route, navigation }) {
             </View>
           ) : (
             <View>
-              <View style={styles.reactRow}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.reactRow}>
                 {REACTIONS.map((e) => {
                   const mine = moment.myReaction === e;
                   const count = (moment.reactions || []).filter((r) => r.emoji === e).length;
@@ -370,7 +419,7 @@ export default function MomentViewerScreen({ route, navigation }) {
                     </Pressable>
                   );
                 })}
-              </View>
+              </ScrollView>
               <View style={styles.replyRow}>
               <TextInput
                 value={reply}
@@ -383,6 +432,10 @@ export default function MomentViewerScreen({ route, navigation }) {
                 maxLength={2000}
                 accessibilityLabel="Reply to moment"
               />
+              <Pressable onPress={toggleLike} disabled={liking || !ready} style={{ padding: 10 }}
+                accessibilityRole="button" accessibilityLabel={moment.liked ? 'Remove private like' : 'Like privately'}>
+                <Ionicons name={moment.liked ? 'heart' : 'heart-outline'} color={moment.liked ? '#FF625D' : 'white'} size={26} />
+              </Pressable>
               <Pressable
                 onPress={sendReply}
                 disabled={!reply.trim() || sending}
@@ -417,6 +470,7 @@ export default function MomentViewerScreen({ route, navigation }) {
                       <Text style={styles.viewerName}>{item.user.name || item.user.phone}</Text>
                       <Text style={styles.viewerTime}>{formatAgo(item.at)}</Text>
                     </View>
+                    {item.liked && <Ionicons name="heart" color={colors.accent} size={20} />}
                   </View>
                 )}
                 ListEmptyComponent={<Text style={styles.noViewers}>No views yet</Text>}
@@ -433,13 +487,13 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   root: { flex: 1, backgroundColor: '#000' },
   zones: { flex: 1, flexDirection: 'row' },
   textMoment: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28 },
-  textMomentText: { color: '#FFFFFF', fontSize: 28, fontWeight: '600', lineHeight: 38, textAlign: 'center' },
+  textMomentText: { color: '#FFFFFF', fontSize: 28, ...systemType.semibold, lineHeight: 38, textAlign: 'center' },
   header: { position: 'absolute', top: 0, left: 0, right: 0, paddingHorizontal: 10, backgroundColor: 'rgba(0,0,0,0.25)', paddingBottom: 10 },
   bars: { flexDirection: 'row', marginBottom: 10 },
   barTrack: { flex: 1, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.35)', marginHorizontal: 2, overflow: 'hidden' },
   barFill: { height: 3, backgroundColor: '#FFFFFF' },
   headerRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 4 },
-  headerName: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
+  headerName: { color: '#FFFFFF', fontSize: 16, ...systemType.bold },
   headerTime: { color: 'rgba(255,255,255,0.75)', fontSize: 12, marginTop: 2 },
   headerBtn: { padding: 6, marginLeft: 6 },
   toast: {
@@ -451,7 +505,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 999,
   },
-  toastText: { color: '#FFFFFF', fontWeight: '600' },
+  toastText: { color: '#FFFFFF', ...systemType.semibold },
   footerWrap: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   captionBox: { backgroundColor: 'rgba(0,0,0,0.45)', paddingHorizontal: 18, paddingVertical: 12 },
   captionText: { color: '#FFFFFF', fontSize: 15, lineHeight: 21, textAlign: 'center' },
@@ -465,12 +519,12 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     borderRadius: 999,
     backgroundColor: 'rgba(0,0,0,0.45)',
   },
-  viewsText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700', marginLeft: 8 },
-  reactRow: { flexDirection: 'row', justifyContent: 'center', marginBottom: 10 },
+  viewsText: { color: '#FFFFFF', fontSize: 15, ...systemType.bold, marginLeft: 8 },
+  reactRow: { flexGrow: 1, flexDirection: 'row', justifyContent: 'center', marginBottom: 10 },
   reactBtn: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, paddingVertical: 4, borderRadius: 999, marginHorizontal: 2, backgroundColor: 'rgba(0,0,0,0.35)' },
   reactBtnMine: { backgroundColor: 'rgba(232,71,63,0.55)' },
   reactEmoji: { fontSize: 20 },
-  reactCount: { color: '#FFFFFF', fontSize: 12, fontWeight: '700', marginLeft: 2 },
+  reactCount: { color: '#FFFFFF', fontSize: 12, ...systemType.bold, marginLeft: 2 },
   ownerReactions: { color: '#FFFFFF', fontSize: 14, marginTop: 8 },
   replyRow: { flexDirection: 'row', alignItems: 'center' },
   replyInput: {
@@ -504,9 +558,9 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     borderColor: colors.border,
   },
   handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.borderStrong, marginBottom: 10 },
-  sheetTitle: { color: colors.text, fontSize: 16, fontWeight: '700', marginBottom: 8 },
+  sheetTitle: { color: colors.text, fontSize: 16, ...systemType.bold, marginBottom: 8 },
   viewerRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8 },
-  viewerName: { color: colors.text, fontSize: 15, fontWeight: '600' },
+  viewerName: { color: colors.text, fontSize: 15, ...systemType.semibold },
   viewerTime: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
   noViewers: { color: colors.textMuted, textAlign: 'center', marginVertical: 24 },
 }));

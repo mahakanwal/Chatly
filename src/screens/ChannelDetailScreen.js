@@ -1,3 +1,4 @@
+import { systemType } from '../systemType';
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -261,12 +262,12 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   top: { alignItems: 'center', paddingVertical: 16, paddingHorizontal: 24 },
   iconBox: { width: 96, height: 96, borderRadius: 48, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
-  name: { color: colors.text, fontSize: 21, fontWeight: '700', marginTop: 12, textAlign: 'center' },
+  name: { color: colors.text, fontSize: 21, ...systemType.bold, marginTop: 12, textAlign: 'center' },
   sub: { color: colors.textSecondary, fontSize: 13, marginTop: 4 },
   desc: { color: colors.textSecondary, fontSize: 14, marginTop: 8, textAlign: 'center', lineHeight: 20 },
   followBtn: { marginTop: 12, paddingHorizontal: 20, paddingVertical: 9, borderRadius: 999, backgroundColor: colors.accent },
   followBtnOn: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  followText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
+  followText: { color: '#FFFFFF', fontSize: 14, ...systemType.bold },
   followTextOn: { color: colors.textSecondary },
   composer: { backgroundColor: colors.surface, marginHorizontal: 16, marginBottom: 12, borderRadius: 18, padding: 12, borderWidth: 1, borderColor: colors.border },
   input: { color: colors.text, fontSize: 15, minHeight: 44, textAlignVertical: 'top' },
@@ -274,10 +275,10 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   composerRow: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
   attachBtn: { padding: 6, marginRight: 6 },
   postBtn: { marginLeft: 'auto', backgroundColor: colors.accent, borderRadius: 999, paddingHorizontal: 20, paddingVertical: 9 },
-  postBtnText: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
+  postBtnText: { color: '#FFFFFF', ...systemType.bold, fontSize: 14 },
   post: { backgroundColor: colors.surface, marginHorizontal: 16, marginBottom: 12, borderRadius: 18, padding: 14, borderWidth: 1, borderColor: colors.border },
   postHead: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },
-  author: { color: colors.text, fontSize: 15, fontWeight: '700' },
+  author: { color: colors.text, fontSize: 15, ...systemType.bold },
   time: { color: colors.textMuted, fontSize: 12, marginTop: 2 },
   postImage: { width: '100%', height: 220, borderRadius: 12, marginBottom: 10, backgroundColor: colors.input },
   postText: { color: colors.text, fontSize: 15, lineHeight: 21 },
@@ -285,7 +286,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   reactBtn: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999, marginRight: 6, backgroundColor: colors.input, borderWidth: 1, borderColor: colors.border },
   reactBtnMine: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
   reactEmoji: { fontSize: 17 },
-  reactCount: { color: colors.textSecondary, fontSize: 12, fontWeight: '700', marginLeft: 3 },
+  reactCount: { color: colors.textSecondary, fontSize: 12, ...systemType.bold, marginLeft: 3 },
   reactSummary: { color: colors.textMuted, fontSize: 13, marginLeft: 4 },
   emptyText: { color: colors.textMuted, fontSize: 14, textAlign: 'center', marginTop: 24, marginHorizontal: 32, lineHeight: 20 },
 }));

@@ -1,3 +1,4 @@
+import { systemType } from '../systemType';
 import React from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 import { radius } from '../theme';
@@ -40,7 +41,7 @@ const useStyles = createThemeStyles(() => StyleSheet.create({
   },
   text: {
     fontSize: 16,
-    fontWeight: '700',
+    ...systemType.bold,
     letterSpacing: 0.3,
   },
 }));

@@ -1,3 +1,4 @@
+import { systemType } from '../systemType';
 import React from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -209,8 +210,8 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     zIndex: 2,
   },
-  noticeText: { color: colors.text, fontSize: 14, fontWeight: '600' },
-  name: { color: '#FFFFFF', fontSize: 24, fontWeight: '700', marginTop: 22, paddingHorizontal: 32, textAlign: 'center' },
+  noticeText: { color: colors.text, fontSize: 14, ...systemType.semibold },
+  name: { color: '#FFFFFF', fontSize: 24, ...systemType.bold, marginTop: 22, paddingHorizontal: 32, textAlign: 'center' },
   status: { color: 'rgba(255,255,255,0.65)', fontSize: 16, marginTop: 8 },
   previewPill: {
     flexDirection: 'row',
@@ -240,7 +241,7 @@ const styles = StyleSheet.create({
   videoName: {
     color: '#FFFFFF',
     fontSize: 20,
-    fontWeight: '700',
+    ...systemType.bold,
     textShadowColor: 'rgba(0,0,0,0.6)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 4,

@@ -1,3 +1,4 @@
+import { systemType } from '../systemType';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -6,9 +7,9 @@ import { createThemeStyles } from '../context/ThemeContext';
 import { api } from '../api/client';
 import { useSocket } from '../context/SocketContext';
 import ScreenHeader from '../components/ScreenHeader';
-import Avatar from '../components/Avatar';
+import ContactAvatar from '../components/ContactAvatar';
 
-/** Find people by @username (starts with) or by a full phone number. */
+/** Find people by @username (starts with) or full email or phone number. */
 export default function NewChatScreen({ navigation }) {
   const { colors, raised, styles } = useStyles();
   const { seedPresence } = useSocket();
@@ -27,6 +28,8 @@ export default function NewChatScreen({ navigation }) {
       return undefined;
     }
     let cancelled = false;
+    setResults([]);
+    setSearched(false);
     setSearching(true);
     const t = setTimeout(async () => {
       try {
@@ -89,13 +92,13 @@ export default function NewChatScreen({ navigation }) {
         <TextInput
           value={query}
           onChangeText={setQuery}
-          placeholder="Username or full phone number"
+          placeholder="Username, email or phone"
           placeholderTextColor={colors.textMuted}
           style={styles.input}
           autoCapitalize="none"
           autoCorrect={false}
           autoFocus
-          accessibilityLabel="Search by username or phone number"
+          accessibilityLabel="Search by username, email or phone number"
         />
         {searching ? <ActivityIndicator size="small" color={colors.accent} /> : null}
       </View>
@@ -105,9 +108,9 @@ export default function NewChatScreen({ navigation }) {
         keyExtractor={(u) => String(u._id)}
         keyboardShouldPersistTaps="handled"
         renderItem={({ item }) => (
-          <Pressable onPress={() => openChatWith(item)} style={({ pressed }) => [styles.row, pressed && { backgroundColor: 'rgba(255,255,255,0.03)' }]}>
-            <Avatar uri={item.avatar} name={item.name} size={50} />
-            <View style={styles.rowBody}>
+          <View style={styles.row}>
+            <ContactAvatar peer={item} size={50} onFallback={() => openChatWith(item)} />
+            <Pressable onPress={() => openChatWith(item)} style={styles.rowBody}>
               <Text style={styles.name} numberOfLines={1}>
                 {item.name}
               </Text>
@@ -115,14 +118,14 @@ export default function NewChatScreen({ navigation }) {
                 {item.username ? `@${item.username}` : item.phone}
                 {item.about ? `  ·  ${item.about}` : ''}
               </Text>
-            </View>
-          </Pressable>
+            </Pressable>
+          </View>
         )}
         ListEmptyComponent={
           <Text style={styles.emptyText}>
             {searched
-              ? 'No one found. Check the spelling, or ask your friend for their exact username.'
-              : 'Type a username (like sara_k) or a full phone number to find someone.'}
+              ? 'No one found. Check the username, full email address or phone number.'
+              : 'Enter a username, full email address or phone number.'}
           </Text>
         }
       />
@@ -135,7 +138,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   section: {
     color: colors.textMuted,
     fontSize: 13,
-    fontWeight: '600',
+    ...systemType.semibold,
     textTransform: 'uppercase',
     letterSpacing: 0.6,
     marginHorizontal: 20,
@@ -167,7 +170,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   input: { flex: 1, color: colors.text, fontSize: 15, marginLeft: 10, paddingVertical: 0 },
   row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 8 },
   rowBody: { flex: 1, marginLeft: 14, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.divider },
-  name: { color: colors.text, fontSize: 16, fontWeight: '700' },
+  name: { color: colors.text, fontSize: 16, ...systemType.bold },
   about: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
   emptyText: { color: colors.textMuted, fontSize: 14, textAlign: 'center', marginTop: 24, marginHorizontal: 32, lineHeight: 20 },
 }));

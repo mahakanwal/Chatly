@@ -1,3 +1,4 @@
+import { systemType } from '../systemType';
 import React, { useState } from 'react';
 import { Image, KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -96,7 +97,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  title: { color: colors.text, fontSize: 26, fontWeight: '700', textAlign: 'center' },
+  title: { color: colors.text, fontSize: 26, ...systemType.bold, textAlign: 'center' },
   subtitle: { color: colors.textMuted, fontSize: 15, lineHeight: 22, textAlign: 'center', marginTop: 10, marginBottom: 32 },
   inputRow: { flexDirection: 'row' },
   field: {
@@ -109,7 +110,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     borderColor: colors.border,
   },
   ccField: { width: 92, marginRight: 12 },
-  input: { color: colors.text, fontSize: 17, fontWeight: '600', letterSpacing: 0.5 },
+  input: { color: colors.text, fontSize: 17, ...systemType.semibold, letterSpacing: 0.5 },
   error: { color: colors.danger, marginTop: 12, textAlign: 'center' },
   note: { color: colors.textMuted, fontSize: 12, textAlign: 'center', marginTop: 16 },
 }));

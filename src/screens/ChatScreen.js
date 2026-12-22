@@ -1,3 +1,5 @@
+import { useMoments } from '../context/MomentsContext';
+import { systemType } from '../systemType';
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   ActivityIndicator,
@@ -20,11 +22,12 @@ import * as Clipboard from 'expo-clipboard';
 import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
 import { createThemeStyles } from '../context/ThemeContext';
 import { api } from '../api/client';
+import { messageTray } from '../utils/notifications';
 import { applyRefresh, mergeUpdates, refreshHistory } from '../utils/chatHistory';
 import { useAuth } from '../context/AuthContext';
 import { useSocket, useSocketEvent } from '../context/SocketContext';
 import { useCall } from '../context/CallContext';
-import Avatar from '../components/Avatar';
+import ContactAvatar from '../components/ContactAvatar';
 import RoundButton from '../components/RoundButton';
 import MessageBubble, { SystemMessage } from '../components/MessageBubble';
 import EmojiPanel from '../components/EmojiPanel';
@@ -212,9 +215,11 @@ export default function ChatScreen({ route, navigation }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conversationId]);
 
+  const { load: refreshMoments } = useMoments();
   const unblock = async () => {
     try {
       await api(`/users/${peer._id}/block`, { method: 'DELETE' });
+      refreshMoments();
       setConversation((c) => ({ ...c, blockedByMe: false }));
     } catch (err) {
       Alert.alert('Could not unblock', err.message);
@@ -224,11 +229,13 @@ export default function ChatScreen({ route, navigation }) {
   useFocusEffect(
     useCallback(() => {
       if (!conversationId) return undefined;
+      const stopWatching = Platform.OS !== 'web' ? messageTray.focus(conversationId) : null;
       activeConversationId.current = String(conversationId);
       loadLatest();
       reloadConversation();
       markSeen();
       return () => {
+        stopWatching?.();
         if (activeConversationId.current === String(conversationId)) activeConversationId.current = null;
       };
     }, [conversationId, loadLatest, reloadConversation, markSeen, activeConversationId])
@@ -519,6 +526,7 @@ export default function ChatScreen({ route, navigation }) {
         <MessageBubble
           message={item.m}
           isMine={mine}
+          bubbleTint={mine ? user.sentBubble : user.receivedBubble}
           myId={user._id}
           peerName={peerName}
           senderName={isGroup && !mine && item.showName ? nameOf(item.m.sender) : null}
@@ -531,7 +539,7 @@ export default function ChatScreen({ route, navigation }) {
         />
       );
     },
-    [user._id, peerName, isGroup, nameOf, onLongPress, openMedia, outbox, styles, isDark]
+    [user._id, user.sentBubble, user.receivedBubble, peerName, isGroup, nameOf, onLongPress, openMedia, outbox, styles, isDark]
   );
 
   // ---------- Header status ----------
@@ -566,9 +574,9 @@ export default function ChatScreen({ route, navigation }) {
       {/* Header */}
       <View style={styles.header}>
         <RoundButton icon="arrow-back" onPress={() => navigation.goBack()} size={42} accessibilityLabel="Back" />
-        <Pressable onPress={openInfo} style={styles.headerInfo} accessibilityLabel={isGroup ? 'Group info' : 'Contact info'}>
-          <Avatar uri={peer?.avatar} name={peer?.name} isBot={peer?.isBot} isGroup={isGroup} size={46} />
-          <View style={{ flex: 1, marginLeft: 12 }}>
+        <View style={styles.headerInfo}>
+          <ContactAvatar peer={peer} isGroup={isGroup} blocked={conversation?.blockedByMe} size={46} onFallback={openInfo} />
+          <Pressable onPress={openInfo} style={{ flex: 1, paddingLeft: 12 }} accessibilityLabel={isGroup ? 'Group info' : 'Contact info'}>
             <Text style={styles.headerName} numberOfLines={1}>
               {peerName || ' '}
             </Text>
@@ -577,8 +585,8 @@ export default function ChatScreen({ route, navigation }) {
                 {statusText}
               </Text>
             ) : null}
-          </View>
-        </Pressable>
+          </Pressable>
+        </View>
         {!isAI && !isGroup && !peer?.isDeleted ? (
           <View style={styles.headerActions}>
             <Pressable
@@ -642,6 +650,7 @@ export default function ChatScreen({ route, navigation }) {
           ) : (
             <FlatList
               data={items}
+              extraData={[user.sentBubble, user.receivedBubble].join(':')}
               inverted
               maintainVisibleContentPosition={{ minIndexForVisible: 0, autoscrollToTopThreshold: 36 }}
               keyExtractor={(it) => it.key}
@@ -807,7 +816,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   headerInfo: { flex: 1, flexDirection: 'row', alignItems: 'center', marginHorizontal: 12 },
   headerActions: { flexDirection: 'row', alignItems: 'center' },
   headerAction: { padding: 8 },
-  headerName: { color: colors.text, fontSize: 17, fontWeight: '700' },
+  headerName: { color: colors.text, fontSize: 17, ...systemType.bold },
   headerStatus: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
   dayWrap: {
     alignSelf: 'center',
@@ -817,7 +826,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     backgroundColor: colors.surface,
     marginVertical: 12,
   },
-  dayText: { color: colors.textSecondary, fontSize: 13, fontWeight: '500' },
+  dayText: { color: colors.textSecondary, fontSize: 13, ...systemType.medium },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 36 },
   emptyIcon: {
     width: 72,
@@ -828,9 +837,9 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 18,
   },
-  emptyTitle: { color: colors.text, fontSize: 18, fontWeight: '700', textAlign: 'center' },
+  emptyTitle: { color: colors.text, fontSize: 18, ...systemType.bold, textAlign: 'center' },
   emptyText: { color: colors.textMuted, fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 8 },
-  link: { color: colors.accent, fontWeight: '700' },
+  link: { color: colors.accent, ...systemType.bold },
   replyBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -843,7 +852,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     borderColor: colors.border,
   },
   replyAccent: { width: 4, alignSelf: 'stretch', borderRadius: 2, backgroundColor: colors.accent },
-  replyName: { color: colors.accent, fontSize: 13, fontWeight: '700' },
+  replyName: { color: colors.accent, fontSize: 13, ...systemType.bold },
   replyText: { color: colors.textSecondary, fontSize: 13, marginTop: 2 },
   composer: {
     backgroundColor: colors.bg,

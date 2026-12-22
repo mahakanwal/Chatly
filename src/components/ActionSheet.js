@@ -1,3 +1,4 @@
+import { systemType } from '../systemType';
 import React from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -69,7 +70,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   title: {
     color: colors.textMuted,
     fontSize: 13,
-    fontWeight: '600',
+    ...systemType.semibold,
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
@@ -92,6 +93,6 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   label: {
     color: colors.text,
     fontSize: 16,
-    fontWeight: '500',
+    ...systemType.medium,
   },
 }));

@@ -32,7 +32,10 @@ if (process.env.ADMIN_ENABLED === 'true') {
 app.use(express.json({ limit: '2mb' }));
 
 app.get('/', (req, res) => res.json({ name: 'Chatly API', status: 'ok' }));
-app.get('/health', (req, res) => res.json({ ok: true, db: mongoose.connection.readyState === 1 }));
+app.get('/health', (req, res) => res.json({
+  ok: true, db: mongoose.connection.readyState === 1,
+  revision: process.env.RENDER_GIT_COMMIT?.slice(0, 12),
+}));
 
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/users', requireAuth, require('./routes/users'));

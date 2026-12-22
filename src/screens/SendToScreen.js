@@ -1,3 +1,4 @@
+import { systemType } from '../systemType';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -93,6 +94,6 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   },
   input: { flex: 1, color: colors.text, marginLeft: 10, fontSize: 15, paddingVertical: 0 },
   row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 10 },
-  name: { flex: 1, color: colors.text, fontSize: 16, fontWeight: '600', marginLeft: 14 },
+  name: { flex: 1, color: colors.text, fontSize: 16, ...systemType.semibold, marginLeft: 14 },
   empty: { color: colors.textMuted, textAlign: 'center', marginTop: 24 },
 }));

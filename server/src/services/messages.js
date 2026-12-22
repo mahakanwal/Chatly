@@ -150,7 +150,7 @@ async function createAndDispatch({ conversation, sender, recipient, type = 'text
       sendPush(fresh, {
         title: sender.name || sender.phone,
         body: momentRef && !viewOnce ? `Replied to your moment: ${text}` : previewText(payload),
-        data: { conversationId: String(conversation._id), senderId: String(sender._id) },
+        data: { conversationId: String(conversation._id), senderId: String(sender._id), messageId: String(payload._id) },
       });
     }
   }
@@ -202,7 +202,7 @@ async function createGroupMessage({ conversation, sender, type = 'text', text = 
         sendPush(u, {
           title: conversation.name || 'Group',
           body: `${sender.name || sender.phone}: ${previewText(payload)}`,
-          data: { conversationId: String(conversation._id), senderId: String(sender._id) },
+          data: { conversationId: String(conversation._id), senderId: String(sender._id), messageId: String(payload._id) },
         });
       });
     }

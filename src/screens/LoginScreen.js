@@ -1,3 +1,4 @@
+import { systemType } from '../systemType';
 import React, { useState } from 'react';
 import { Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -105,11 +106,11 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  title: { color: colors.text, fontSize: 26, fontWeight: '700', textAlign: 'center' },
+  title: { color: colors.text, fontSize: 26, ...systemType.bold, textAlign: 'center' },
   subtitle: { color: colors.textMuted, fontSize: 15, lineHeight: 22, textAlign: 'center', marginTop: 10, marginBottom: 28 },
   error: { color: colors.danger, marginTop: 4, textAlign: 'center' },
   linkWrap: { alignSelf: 'center', marginTop: 20 },
-  link: { color: colors.accent, fontSize: 14, fontWeight: '700' },
+  link: { color: colors.accent, fontSize: 14, ...systemType.bold },
   muted: { color: colors.textMuted, fontSize: 14 },
   footer: { flexDirection: 'row', justifyContent: 'center', marginTop: 28 },
 }));

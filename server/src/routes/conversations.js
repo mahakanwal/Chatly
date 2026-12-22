@@ -132,8 +132,19 @@ router.get('/:id/media', async (req, res) => {
   res.json({ messages: messages.map(serialize) });
 });
 
+// Notification actions use the same membership checks and receipt privacy as an open chat.
+router.post('/:id/read', async (req, res) => {
+  if (req.body?.accountId !== String(req.user._id)) return res.sendStatus(403);
+  const conv = await loadConversation(req, res, '_id');
+  if (!conv) return;
+  const { markSeen } = require('../socket');
+  await markSeen(String(req.user._id), String(conv._id));
+  res.json({ ok: true });
+});
+
 // POST /api/conversations/:id/messages { type, text, media, replyTo, clientId, momentRef? }
 router.post('/:id/messages', async (req, res) => {
+  if (req.body?.accountId !== undefined && req.body.accountId !== String(req.user._id)) return res.sendStatus(403);
   const conv = await loadConversation(req, res, 'participants isGroup admins onlyAdminsCanSend name clearedAt');
   if (!conv) return;
 

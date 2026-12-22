@@ -1,5 +1,6 @@
+import { systemType } from '../systemType';
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, KeyboardAvoidingView, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useVideoPlayer, VideoView } from 'expo-video';
@@ -71,7 +72,7 @@ export default function MomentComposerScreen({ route, navigation }) {
       <SafeAreaView style={{ flex: 1 }}>
         <View style={styles.top}>
           <RoundButton icon="close" size={42} onPress={() => navigation.goBack()} accessibilityLabel="Cancel" />
-          <View style={{ flex: 1 }} />
+          <Text style={styles.title}>New moment</Text>
           {isText ? (
             <RoundButton
               icon="color-palette"
@@ -79,7 +80,7 @@ export default function MomentComposerScreen({ route, navigation }) {
               onPress={() => setColorIdx((i) => (i + 1) % MOMENT_COLORS.length)}
               accessibilityLabel="Change background colour"
             />
-          ) : null}
+          ) : <View style={{ width: 42 }} />}
         </View>
 
         <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
@@ -90,7 +91,7 @@ export default function MomentComposerScreen({ route, navigation }) {
                 onChangeText={setText}
                 placeholder="Type a moment"
                 placeholderTextColor="rgba(255,255,255,0.6)"
-                style={styles.bigInput}
+                style={[styles.bigInput, text.length > 100 && { fontSize: 18, lineHeight: 24 }]}
                 multiline
                 autoFocus
                 maxLength={700}
@@ -102,6 +103,16 @@ export default function MomentComposerScreen({ route, navigation }) {
             <View style={{ flex: 1 }} />
           )}
 
+          {isText && <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
+            style={{ flexGrow: 0, maxHeight: 54 }} contentContainerStyle={styles.palette}>
+            {MOMENT_COLORS.map((color, i) => (
+              <Pressable key={color} onPress={() => setColorIdx(i)} accessibilityRole="button"
+                accessibilityLabel={'Background ' + (i + 1)} accessibilityState={{ selected: colorIdx === i }}
+                style={[styles.swatch, { backgroundColor: color, borderColor: i === colorIdx ? 'white' : '#FFFFFF55' }]}>
+                {i === colorIdx && <Ionicons name="checkmark" size={18} color="white" />}
+              </Pressable>
+            ))}
+          </ScrollView>}
           <View style={styles.bottom}>
             {!isText ? (
               <View style={styles.captionPill}>
@@ -141,9 +152,12 @@ export default function MomentComposerScreen({ route, navigation }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  title: { flex: 1, textAlign: 'center', fontSize: 17, color: 'white', ...systemType.bold },
+  palette: { alignItems: 'center', justifyContent: 'center', flexGrow: 1, paddingHorizontal: 14, gap: 8 },
+  swatch: { width: 34, height: 34, borderRadius: 17, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   top: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 6 },
   textWrap: { flex: 1, justifyContent: 'center', paddingHorizontal: 28 },
-  bigInput: { color: '#FFFFFF', fontSize: 30, fontWeight: '600', lineHeight: 40, maxHeight: '80%' },
+  bigInput: { color: '#FFFFFF', fontSize: 30, ...systemType.semibold, lineHeight: 40, maxHeight: '80%' },
   bottom: { flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 14, paddingBottom: 14, paddingTop: 8 },
   captionPill: {
     flex: 1,

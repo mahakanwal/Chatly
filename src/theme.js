@@ -1,3 +1,4 @@
+import { systemType } from './systemType';
 import { Platform } from 'react-native';
 
 export const colors = {
@@ -30,8 +31,8 @@ export const radius = { sm: 8, md: 14, lg: 20, pill: 999 };
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
 
 export const font = {
-  title: { fontSize: 28, fontWeight: '700', color: colors.text, letterSpacing: 0.2 },
-  heading: { fontSize: 17, fontWeight: '700', color: colors.text },
+  title: { fontSize: 28, ...systemType.bold, color: colors.text, letterSpacing: 0.2 },
+  heading: { fontSize: 17, ...systemType.bold, color: colors.text },
   body: { fontSize: 15, color: colors.text },
   small: { fontSize: 13, color: colors.textMuted },
   tiny: { fontSize: 11, color: colors.textMuted },

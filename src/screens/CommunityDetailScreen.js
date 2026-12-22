@@ -1,3 +1,4 @@
+import { systemType } from '../systemType';
 import React, { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -254,22 +255,22 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   top: { alignItems: 'center', paddingVertical: 16, paddingHorizontal: 24 },
   iconBox: { width: 96, height: 96, borderRadius: 48, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
-  name: { color: colors.text, fontSize: 21, fontWeight: '700', marginTop: 12, textAlign: 'center' },
+  name: { color: colors.text, fontSize: 21, ...systemType.bold, marginTop: 12, textAlign: 'center' },
   sub: { color: colors.textSecondary, fontSize: 13, marginTop: 4 },
   desc: { color: colors.textSecondary, fontSize: 14, marginTop: 8, textAlign: 'center', lineHeight: 20 },
   note: { color: colors.textMuted, fontSize: 13, marginHorizontal: 20, marginBottom: 12, lineHeight: 18, textAlign: 'center' },
   card: { backgroundColor: colors.surface, marginHorizontal: 16, marginBottom: 14, borderRadius: 18, padding: 16, borderWidth: 1, borderColor: colors.border },
-  cardLabel: { color: colors.textMuted, fontSize: 13, fontWeight: '600', marginBottom: 8 },
+  cardLabel: { color: colors.textMuted, fontSize: 13, ...systemType.semibold, marginBottom: 8 },
   cardText: { color: colors.text, fontSize: 15, lineHeight: 21 },
   cardHint: { color: colors.textMuted, fontSize: 13, marginBottom: 6 },
   groupRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8 },
-  groupName: { color: colors.text, fontSize: 16, fontWeight: '600' },
+  groupName: { color: colors.text, fontSize: 16, ...systemType.semibold },
   groupSub: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
   openBtn: { backgroundColor: colors.accent, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8 },
-  openText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
+  openText: { color: '#FFFFFF', fontSize: 13, ...systemType.bold },
   memberRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8 },
-  memberName: { color: colors.text, fontSize: 16, fontWeight: '600' },
+  memberName: { color: colors.text, fontSize: 16, ...systemType.semibold },
   memberAbout: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
   adminTag: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: colors.accentSoft, borderWidth: 1, borderColor: 'rgba(232,71,63,0.35)' },
-  adminText: { color: colors.accent, fontSize: 11, fontWeight: '700' },
+  adminText: { color: colors.accent, fontSize: 11, ...systemType.bold },
 }));

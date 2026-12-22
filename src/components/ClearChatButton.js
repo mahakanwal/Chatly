@@ -1,3 +1,4 @@
+import { systemType } from '../systemType';
 import React, { useRef, useState } from 'react';
 import { Modal, StyleSheet, Text, View } from 'react-native';
 import { api } from '../api/client';
@@ -59,7 +60,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   trigger: { marginHorizontal: 16, marginTop: 8 },
   overlay: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 22, backgroundColor: colors.overlay },
   card: { width: '100%', maxWidth: 380, padding: 20, gap: 12, borderRadius: 20, backgroundColor: colors.surface },
-  title: { fontSize: 20, fontWeight: '700', color: colors.text },
+  title: { fontSize: 20, ...systemType.bold, color: colors.text },
   body: { fontSize: 15, lineHeight: 21, color: colors.textSecondary },
   error: { color: colors.danger, fontSize: 14 },
 }));

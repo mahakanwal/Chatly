@@ -1,21 +1,15 @@
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
+import { createMessageTray } from './messageTray';
 import { api } from '../api/client';
 
 const PUSH_TOKEN_KEY = 'push_token';
 
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowAlert: true,
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: true,
-    shouldSetBadge: false,
-  }),
-});
+export const messageTray = createMessageTray(Notifications, AppState);
+Notifications.setNotificationHandler({ handleNotification: messageTray.handleNotification });
 
 /** Asks permission, gets the Expo push token and registers it with the API. */
 export async function registerForPush() {

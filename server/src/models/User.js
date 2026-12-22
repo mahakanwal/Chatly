@@ -24,9 +24,12 @@ const userSchema = new Schema(
     isDeleted: { type: Boolean, default: false },
 
     // ---------- Settings ----------
-    // Chat wallpaper: '' = default, 'color:#RRGGBB' = solid colour, otherwise an image URL
+    // Chat wallpaper: '' = default, 'color:#RRGGBB' = solid colour, 'preset:name' or an image URL
     wallpaper: { type: String, default: '' },
     wallpaperPublicId: { type: String, default: '' },
+    wallpaperOpacity: { type: Number, min: 0, max: 100, default: 100 },
+    sentBubble: { type: String, default: '' },
+    receivedBubble: { type: String, default: '' },
     // Privacy
     hideLastSeen: { type: Boolean, default: false },
     readReceipts: { type: Boolean, default: true },
@@ -68,6 +71,9 @@ userSchema.methods.toSelf = function toSelf() {
     online: this.online,
     lastSeen: this.lastSeen,
     wallpaper: this.wallpaper || '',
+    wallpaperOpacity: this.wallpaperOpacity ?? 100,
+    sentBubble: this.sentBubble || '',
+    receivedBubble: this.receivedBubble || '',
     hideLastSeen: Boolean(this.hideLastSeen),
     readReceipts: this.readReceipts !== false,
     notifyMessages: this.notifyMessages !== false,

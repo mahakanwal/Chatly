@@ -1,3 +1,6 @@
+import { useOpenMoment } from '../context/MomentsContext';
+import { bubbleColor } from '../utils/chatTheme';
+import { systemType } from '../systemType';
 import React, { memo } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
@@ -55,12 +58,14 @@ function ReplyQuote({ reply, isMine, myId, peerName, nameOf }) {
   );
 }
 
-function MomentQuote({ moment, isMine }) {
+function MomentQuote({ moment, isMine, onLongPress }) {
   const { colors, styles } = useStyles();
-  if (!moment) return null;
+  const openMoment = useOpenMoment();
   const label = moment.type === 'image' ? 'Photo' : moment.type === 'video' ? 'Video' : moment.text || 'Moment';
   return (
-    <View style={[styles.quote, { backgroundColor: isMine ? 'rgba(0,0,0,0.16)' : 'rgba(255,255,255,0.06)' }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel="Open original moment"
+      onPress={event => { event.stopPropagation(); openMoment({ momentId: moment.momentId }); }}
+      onLongPress={onLongPress} style={[styles.quote, { backgroundColor: isMine ? 'rgba(0,0,0,0.16)' : 'rgba(255,255,255,0.06)' }]}>
       <View style={[styles.quoteBar, { backgroundColor: isMine ? '#FFFFFF' : colors.accent }]} />
       <View style={{ flex: 1, paddingVertical: 6, paddingHorizontal: 8 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -72,7 +77,7 @@ function MomentQuote({ moment, isMine }) {
         </Text>
       </View>
       {moment.thumb ? <Image source={{ uri: moment.thumb }} style={styles.quoteThumb} contentFit="cover" /> : null}
-    </View>
+    </Pressable>
   );
 }
 
@@ -86,10 +91,11 @@ export function SystemMessage({ text }) {
   );
 }
 
-function MessageBubble({ message, isMine, myId, peerName, senderName, senderColor, nameOf, onLongPress, onOpenMedia, onRetry, onReactPress }) {
-  const { colors, raisedSoft, styles } = useStyles();
+function MessageBubble({ bubbleTint, message, isMine, myId, peerName, senderName, senderColor, nameOf, onLongPress, onOpenMedia, onRetry, onReactPress }) {
+  const { colors, raisedSoft, styles, isDark } = useStyles();
   const m = message;
-  const bubbleStyle = [styles.bubble, isMine ? styles.mine : [styles.theirs, raisedSoft]];
+  const bubbleStyle = [styles.bubble, isMine ? styles.mine : [styles.theirs, raisedSoft],
+    { backgroundColor: bubbleColor(bubbleTint, isMine, { colors, isDark }) }];
   const textColor = isMine ? colors.onAccent : colors.text;
   const uploading = m.uploading;
 
@@ -153,20 +159,17 @@ function MessageBubble({ message, isMine, myId, peerName, senderName, senderColo
       </View>
     );
   } else if (m.type === 'audio') {
-    body = (
+    const meta = <Meta message={m} isMine={isMine} />;
+    body = uploading ? (
       <View>
-        {uploading ? (
-          <View style={styles.uploadRow}>
-            <ActivityIndicator color={isMine ? '#FFFFFF' : colors.accent} />
-            <Text style={[styles.uploadText, { color: textColor }]}>Sending voice message</Text>
-          </View>
-        ) : (
-          <AudioMessage uri={m.media?.url} duration={m.media?.duration} isMine={isMine} />
-        )}
-        <View style={{ alignSelf: 'flex-end' }}>
-          <Meta message={m} isMine={isMine} />
+        <View style={styles.uploadRow}>
+          <ActivityIndicator color={isMine ? '#FFFFFF' : colors.accent} />
+          <Text style={[styles.uploadText, { color: textColor }]}>Sending voice message</Text>
         </View>
+        <View style={{ alignSelf: 'flex-end' }}>{meta}</View>
       </View>
+    ) : (
+      <AudioMessage uri={m.media?.url} duration={m.media?.duration} isMine={isMine} meta={meta} />
     );
   } else if (m.type === 'document') {
     body = (
@@ -202,18 +205,19 @@ function MessageBubble({ message, isMine, myId, peerName, senderName, senderColo
     );
   }
 
+  const isAudio = !m.deleted && m.type === 'audio';
   const isMedia = !m.deleted && (m.type === 'image' || m.type === 'video');
   const isText = !m.deleted && m.type === 'text';
 
   const grouped = groupReactions(m.reactions, myId);
   return (
     <View style={[styles.col, { alignItems: isMine ? 'flex-end' : 'flex-start' }]}>
-    <View style={[styles.row, isMine && styles.outgoing, isMedia && styles.mediaRow, isText && styles.textMessageRow]}>
+    <View style={[styles.row, isMine && styles.outgoing, (isMedia || isAudio) && styles.mediaRow, isText && styles.textMessageRow]}>
       <Pressable
         onPress={handlePress}
         onLongPress={() => !m.pending && !uploading && onLongPress(m)}
         delayLongPress={300}
-        style={[bubbleStyle, isMedia && styles.mediaBubble, isText && styles.textBubble]}
+        style={[bubbleStyle, isMedia && styles.mediaBubble, isAudio && styles.audioBubble, isText && styles.textBubble]}
         hitSlop={isText ? 4 : undefined}
         accessibilityHint="Long press for options"
       >
@@ -223,7 +227,9 @@ function MessageBubble({ message, isMine, myId, peerName, senderName, senderColo
           </Text>
         ) : null}
         <ReplyQuote reply={m.replyTo} isMine={isMine} myId={myId} peerName={peerName} nameOf={nameOf} />
-        <MomentQuote moment={m.momentRef} isMine={isMine} />
+        {m.momentRef?.momentId && !m.deleted ? (
+          <MomentQuote moment={m.momentRef} isMine={isMine} onLongPress={() => !m.pending && !uploading && onLongPress?.(m)} />
+        ) : null}
         {body}
       </Pressable>
       {isText ? <Meta message={m} isMine={isMine} outside /> : null}
@@ -289,6 +295,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     borderColor: colors.border,
   },
   mediaRow: { alignSelf: 'stretch' },
+  audioBubble: { width: 270, flexShrink: 1 },
   mediaBubble: {
     width: MEDIA_WIDTH + 8,
     paddingHorizontal: 4,
@@ -372,10 +379,10 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   uploadRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    width: 220,
     paddingVertical: 6,
   },
   uploadText: {
+    flexShrink: 1,
     marginLeft: 10,
     fontSize: 14,
   },
@@ -396,7 +403,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   },
   docName: {
     fontSize: 14,
-    fontWeight: '600',
+    ...systemType.semibold,
   },
   docSize: {
     fontSize: 12,
@@ -414,7 +421,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   },
   quoteName: {
     fontSize: 13,
-    fontWeight: '700',
+    ...systemType.bold,
   },
   quoteText: {
     fontSize: 13,
@@ -444,7 +451,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   reactText: { fontSize: 13, color: colors.textSecondary, marginHorizontal: 1 },
   senderName: {
     fontSize: 13,
-    fontWeight: '700',
+    ...systemType.bold,
     marginBottom: 3,
   },
   systemWrap: {

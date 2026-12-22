@@ -1,3 +1,5 @@
+import { useMoments } from '../context/MomentsContext';
+import { systemType } from '../systemType';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -30,6 +32,7 @@ export default function BlockedContactsScreen({ navigation }) {
     load();
   }, [load]);
 
+  const { load: refreshMoments } = useMoments();
   const unblock = (u) =>
     Alert.alert(`Unblock ${u.name || u.phone}?`, 'They will be able to message and call you again.', [
       { text: 'Cancel', style: 'cancel' },
@@ -39,6 +42,7 @@ export default function BlockedContactsScreen({ navigation }) {
           setBusyId(u._id);
           try {
             await api(`/users/${u._id}/block`, { method: 'DELETE' });
+            refreshMoments();
             setUsers((prev) => prev.filter((x) => x._id !== u._id));
           } catch (err) {
             Alert.alert('Could not unblock', err.message);
@@ -102,13 +106,13 @@ export default function BlockedContactsScreen({ navigation }) {
 const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.divider },
-  name: { color: colors.text, fontSize: 16, fontWeight: '600' },
+  name: { color: colors.text, fontSize: 16, ...systemType.semibold },
   phone: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
   btn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.accentSoft },
-  btnText: { color: colors.accent, fontSize: 14, fontWeight: '700' },
+  btnText: { color: colors.accent, fontSize: 14, ...systemType.bold },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },
   emptyIcon: { width: 72, height: 72, borderRadius: 36, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', marginBottom: 16 },
-  emptyTitle: { color: colors.text, fontSize: 18, fontWeight: '700' },
+  emptyTitle: { color: colors.text, fontSize: 18, ...systemType.bold },
   emptyText: { color: colors.textMuted, fontSize: 14, marginTop: 6, textAlign: 'center', lineHeight: 20 },
-  link: { color: colors.accent, fontSize: 15, fontWeight: '600' },
+  link: { color: colors.accent, fontSize: 15, ...systemType.semibold },
 }));

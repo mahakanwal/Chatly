@@ -1,7 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import { api, setAuthToken, setUnauthorizedHandler } from '../api/client';
+import { api, uploadFile, setAuthToken, setUnauthorizedHandler } from '../api/client';
+import { restoreTheme, saveTheme, themeOf } from '../utils/themePersistence';
 import { registerForPush, unregisterPush } from '../utils/notifications';
 
 const TOKEN_KEY = 'auth_token';
@@ -36,6 +37,18 @@ const tokenStore = {
     return undefined;
   },
 };
+const themeStorage = {
+  async get(key) { return isWeb ? window.localStorage.getItem(key) : SecureStore.getItemAsync(key); },
+  async set(key, value) {
+    if (isWeb) window.localStorage.setItem(key, value);
+    else await SecureStore.setItemAsync(key, value);
+  },
+  async remove(key) {
+    if (isWeb) window.localStorage.removeItem(key);
+    else await SecureStore.deleteItemAsync(key);
+  },
+};
+
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
@@ -67,7 +80,7 @@ export function AuthProvider({ children }) {
     try {
       const { user: me } = await api('/users/me');
       setToken(saved);
-      setUser(me);
+      setUser(await restoreTheme(me, themeStorage));
       setStatus(me.name ? 'signedIn' : 'needsProfile');
     } catch (err) {
       if (err.status === 401) await clearSession();
@@ -88,12 +101,19 @@ export function AuthProvider({ children }) {
     await tokenStore.set(newToken);
     setAuthToken(newToken);
     setToken(newToken);
-    setUser(me);
+    setUser(await restoreTheme(me, themeStorage));
     setStatus(me.name ? 'signedIn' : 'needsProfile');
   }, []);
 
+  const applyChatTheme = useCallback(async (draft, photo) => {
+    const { theme, localOnly } = await saveTheme(user, draft, photo, { api, uploadFile, storage: themeStorage });
+    setUser(current => current?._id === user._id ? { ...current, ...theme } : current);
+    return localOnly;
+  }, [user]);
+
   const updateUser = useCallback((me) => {
-    setUser(me);
+    // Delayed profile or notification responses must not undo a theme change.
+    setUser(current => current?._id === me._id ? { ...me, ...themeOf(current) } : current);
     if (me.name) setStatus('signedIn');
   }, []);
 
@@ -103,8 +123,8 @@ export function AuthProvider({ children }) {
   }, [clearSession]);
 
   const value = useMemo(
-    () => ({ status, user, token, login, logout, updateUser, retry: bootstrap }),
-    [status, user, token, login, logout, updateUser, bootstrap]
+    () => ({ status, user, token, login, logout, updateUser, applyChatTheme, retry: bootstrap }),
+    [status, user, token, login, logout, updateUser, applyChatTheme, bootstrap]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

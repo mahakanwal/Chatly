@@ -1,3 +1,4 @@
+import { systemType } from '../systemType';
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -124,10 +125,10 @@ export default function CallsScreen() {
 const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   header: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 14 },
-  title: { color: colors.text, fontSize: 30, fontWeight: '700' },
+  title: { color: colors.text, fontSize: 30, ...systemType.bold },
   row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 9 },
   body: { flex: 1, marginLeft: 14, marginRight: 8 },
-  name: { color: colors.text, fontSize: 16, fontWeight: '700' },
+  name: { color: colors.text, fontSize: 16, ...systemType.bold },
   subRow: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
   detail: { color: colors.textMuted, fontSize: 13, flexShrink: 1 },
   time: { color: colors.textMuted, fontSize: 12, marginRight: 10 },
@@ -144,6 +145,6 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 20,
   },
-  emptyTitle: { color: colors.text, fontSize: 17, fontWeight: '700' },
+  emptyTitle: { color: colors.text, fontSize: 17, ...systemType.bold },
   emptyText: { color: colors.textMuted, fontSize: 14, marginTop: 8, textAlign: 'center', lineHeight: 20 },
 }));

@@ -11,7 +11,9 @@ async function sendPush(user, { title, body, data }) {
     to,
     title,
     body,
-    data,
+    ...(data?.conversationId && data.messageId
+      ? { categoryId: 'chatlyMessage', data: { ...data, accountId: String(user._id) } }
+      : { data }),
     sound: 'default',
     priority: 'high',
     channelId: 'messages',

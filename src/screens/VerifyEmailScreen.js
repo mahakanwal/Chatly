@@ -1,3 +1,4 @@
+import { systemType } from '../systemType';
 import React, { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -70,7 +71,7 @@ export default function VerifyEmailScreen({ route, navigation }) {
           <Text style={styles.title}>Check your email</Text>
           <Text style={styles.subtitle}>
             Enter the 6-digit code we sent to{'\n'}
-            <Text style={{ color: colors.text, fontWeight: '700' }}>{email}</Text>
+            <Text style={{ color: colors.text, ...systemType.bold }}>{email}</Text>
             {'\n'}It may take a minute. Check your spam folder too.
           </Text>
 
@@ -123,7 +124,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   header: { paddingHorizontal: 18, paddingTop: 8 },
   content: { padding: 24, paddingTop: 24 },
-  title: { color: colors.text, fontSize: 26, fontWeight: '700' },
+  title: { color: colors.text, fontSize: 26, ...systemType.bold },
   subtitle: { color: colors.textMuted, fontSize: 15, lineHeight: 22, marginTop: 10, marginBottom: 32 },
   boxes: { flexDirection: 'row', justifyContent: 'space-between' },
   box: {
@@ -136,11 +137,11 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  digit: { color: colors.text, fontSize: 24, fontWeight: '700' },
+  digit: { color: colors.text, fontSize: 24, ...systemType.bold },
   hiddenInput: { position: 'absolute', opacity: 0, width: 1, height: 1 },
   error: { color: colors.danger, marginTop: 16, textAlign: 'center' },
   info: { color: colors.success, marginTop: 16, textAlign: 'center' },
   resendRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 24 },
   muted: { color: colors.textMuted, fontSize: 14 },
-  link: { color: colors.accent, fontSize: 14, fontWeight: '700' },
+  link: { color: colors.accent, fontSize: 14, ...systemType.bold },
 }));

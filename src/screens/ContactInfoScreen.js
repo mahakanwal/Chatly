@@ -1,3 +1,4 @@
+import { systemType } from '../systemType';
 import React, { useEffect, useState } from 'react';
 import { Alert, Dimensions, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,7 +8,8 @@ import { createThemeStyles } from '../context/ThemeContext';
 import { api } from '../api/client';
 import { useSocket } from '../context/SocketContext';
 import ScreenHeader from '../components/ScreenHeader';
-import Avatar from '../components/Avatar';
+import ContactAvatar from '../components/ContactAvatar';
+import { useMoments } from '../context/MomentsContext';
 import ClearChatButton from '../components/ClearChatButton';
 import PrimaryButton from '../components/PrimaryButton';
 import { formatLastSeen } from '../utils/format';
@@ -23,6 +25,8 @@ export default function ContactInfoScreen({ route, navigation }) {
   const [blocked, setBlocked] = useState(Boolean(conversation.blockedByMe));
   const [busy, setBusy] = useState(false);
   const isAI = conversation.isAI;
+  const { byUser, load: refreshMoments } = useMoments();
+  const photo = peer.avatar ? () => navigation.navigate('MediaViewer', { type: 'image', url: peer.avatar }) : undefined;
 
   useEffect(() => {
     if (!isAI) {
@@ -47,6 +51,7 @@ export default function ContactInfoScreen({ route, navigation }) {
     try {
       await api(`/users/${peer._id}/block`, { method: blocked ? 'DELETE' : 'POST' });
       setBlocked(!blocked);
+      refreshMoments();
     } catch (err) {
       Alert.alert('Something went wrong', err.message);
     } finally {
@@ -89,13 +94,12 @@ export default function ContactInfoScreen({ route, navigation }) {
       <ScreenHeader title={isAI ? 'Assistant info' : 'Contact info'} onBack={() => navigation.goBack()} />
       <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
         <View style={styles.top}>
-          <Pressable
-            disabled={!peer.avatar}
-            onPress={() => navigation.navigate('MediaViewer', { type: 'image', url: peer.avatar })}
-            accessibilityLabel="View profile photo"
-          >
-            <Avatar uri={peer.avatar} name={peer.name} isBot={peer.isBot} size={132} />
-          </Pressable>
+          <ContactAvatar peer={peer} blocked={blocked} onPhoto={photo} size={132} />
+          {photo && !blocked && byUser.has(peer._id) ? (
+            <Pressable onPress={photo} accessibilityRole="button" hitSlop={6}>
+              <Text style={{ color: colors.accent, marginTop: 10 }}>View profile photo</Text>
+            </Pressable>
+          ) : null}
           <Text style={styles.name}>{peer.name}</Text>
           {peer.username ? <Text style={styles.phone}>@{peer.username}</Text> : null}
           {peer.phone ? <Text style={styles.phone}>{peer.phone}</Text> : null}
@@ -157,7 +161,7 @@ export default function ContactInfoScreen({ route, navigation }) {
 const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   top: { alignItems: 'center', paddingVertical: 16 },
-  name: { color: colors.text, fontSize: 22, fontWeight: '700', marginTop: 16 },
+  name: { color: colors.text, fontSize: 22, ...systemType.bold, marginTop: 16 },
   phone: { color: colors.textSecondary, fontSize: 15, marginTop: 4 },
   status: { color: colors.textMuted, fontSize: 13, marginTop: 6 },
   card: {
@@ -169,7 +173,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  cardLabel: { color: colors.textMuted, fontSize: 13, fontWeight: '600', marginBottom: 8 },
+  cardLabel: { color: colors.textMuted, fontSize: 13, ...systemType.semibold, marginBottom: 8 },
   cardText: { color: colors.text, fontSize: 15, lineHeight: 21 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -2 },
   tile: { width: TILE - 8, height: TILE - 8, margin: 2, borderRadius: 8, overflow: 'hidden', backgroundColor: colors.input },

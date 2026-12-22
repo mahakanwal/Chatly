@@ -1,3 +1,4 @@
+import { systemType } from '../systemType';
 import React, { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -197,25 +198,25 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   tabs: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, marginBottom: 8 },
   tab: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 999, marginRight: 8, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   tabOn: { backgroundColor: colors.accent, borderColor: colors.accent },
-  tabText: { color: colors.textSecondary, fontSize: 14, fontWeight: '600' },
+  tabText: { color: colors.textSecondary, fontSize: 14, ...systemType.semibold },
   tabTextOn: { color: '#FFFFFF' },
   addBtn: { marginLeft: 'auto', width: 40, height: 40, borderRadius: 20, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
   createCard: { backgroundColor: colors.surface, marginHorizontal: 16, marginBottom: 12, borderRadius: 18, padding: 16, borderWidth: 1, borderColor: colors.border },
-  createTitle: { color: colors.text, fontSize: 16, fontWeight: '700', marginBottom: 10 },
+  createTitle: { color: colors.text, fontSize: 16, ...systemType.bold, marginBottom: 10 },
   input: { color: colors.text, fontSize: 15, backgroundColor: colors.input, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, borderColor: colors.border, marginBottom: 10 },
   hint: { color: colors.textMuted, fontSize: 13, marginBottom: 10, lineHeight: 18 },
   createBtn: { backgroundColor: colors.accent, borderRadius: 12, paddingVertical: 12, alignItems: 'center' },
-  createBtnText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
+  createBtnText: { color: '#FFFFFF', fontSize: 15, ...systemType.bold },
   note: { color: colors.textMuted, fontSize: 13, marginHorizontal: 20, marginBottom: 8, lineHeight: 18 },
   row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 10 },
   iconBox: { width: 54, height: 54, borderRadius: 27, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
-  name: { color: colors.text, fontSize: 16, fontWeight: '700' },
+  name: { color: colors.text, fontSize: 16, ...systemType.bold },
   sub: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
   followBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.accent, marginLeft: 10 },
   followBtnOn: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  followText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
+  followText: { color: '#FFFFFF', fontSize: 13, ...systemType.bold },
   followTextOn: { color: colors.textSecondary },
   empty: { alignItems: 'center', paddingTop: 40, paddingHorizontal: 32 },
-  emptyTitle: { color: colors.text, fontSize: 17, fontWeight: '700' },
+  emptyTitle: { color: colors.text, fontSize: 17, ...systemType.bold },
   emptyText: { color: colors.textMuted, fontSize: 14, marginTop: 8, textAlign: 'center' },
 }));

@@ -1,3 +1,4 @@
+import { systemType } from '../systemType';
 import React, { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Dimensions, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -385,7 +386,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     justifyContent: 'center',
   },
   nameRow: { flexDirection: 'row', alignItems: 'center', marginTop: 16, paddingHorizontal: 24 },
-  name: { color: colors.text, fontSize: 22, fontWeight: '700', textAlign: 'center' },
+  name: { color: colors.text, fontSize: 22, ...systemType.bold, textAlign: 'center' },
   sub: { color: colors.textSecondary, fontSize: 14, marginTop: 4 },
   card: {
     backgroundColor: colors.surface,
@@ -397,7 +398,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     borderColor: colors.border,
   },
   cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  cardLabel: { color: colors.textMuted, fontSize: 13, fontWeight: '600', marginBottom: 8 },
+  cardLabel: { color: colors.textMuted, fontSize: 13, ...systemType.semibold, marginBottom: 8 },
   permRow: { flexDirection: 'row', alignItems: 'center' },
   permHint: { color: colors.textMuted, fontSize: 13, marginTop: 4, lineHeight: 18 },
   cardText: { color: colors.text, fontSize: 15, lineHeight: 21 },
@@ -407,13 +408,13 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   tileIcon: { position: 'absolute', right: 4, bottom: 4, backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: 10, padding: 2 },
   memberRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8 },
   addIcon: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
-  memberName: { color: colors.text, fontSize: 16, fontWeight: '600' },
+  memberName: { color: colors.text, fontSize: 16, ...systemType.semibold },
   memberAbout: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
   adminTag: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: colors.accentSoft, borderWidth: 1, borderColor: 'rgba(232,71,63,0.35)' },
-  adminText: { color: colors.accent, fontSize: 11, fontWeight: '700' },
+  adminText: { color: colors.accent, fontSize: 11, ...systemType.bold },
   modalBackdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', padding: 24 },
   modalCard: { backgroundColor: colors.surface, borderRadius: 18, padding: 18, borderWidth: 1, borderColor: colors.border },
-  modalTitle: { color: colors.text, fontSize: 17, fontWeight: '700', marginBottom: 12 },
+  modalTitle: { color: colors.text, fontSize: 17, ...systemType.bold, marginBottom: 12 },
   modalInput: {
     color: colors.text,
     fontSize: 16,
@@ -426,6 +427,6 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   },
   modalActions: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: 16 },
   modalBtn: { paddingHorizontal: 14, paddingVertical: 8, marginLeft: 8, minWidth: 60, alignItems: 'center' },
-  modalCancel: { color: colors.textSecondary, fontSize: 15, fontWeight: '600' },
-  modalSave: { color: colors.accent, fontSize: 15, fontWeight: '700' },
+  modalCancel: { color: colors.textSecondary, fontSize: 15, ...systemType.semibold },
+  modalSave: { color: colors.accent, fontSize: 15, ...systemType.bold },
 }));

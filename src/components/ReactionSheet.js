@@ -1,3 +1,4 @@
+import { systemType } from '../systemType';
 import React from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -91,5 +92,5 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   hint: { color: colors.textMuted, fontSize: 12, textAlign: 'center', marginBottom: 8 },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 12, borderRadius: radius.md },
   iconWrap: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center', marginRight: 14 },
-  label: { color: colors.text, fontSize: 16, fontWeight: '500' },
+  label: { color: colors.text, fontSize: 16, ...systemType.medium },
 }));

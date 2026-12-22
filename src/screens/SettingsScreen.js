@@ -1,3 +1,4 @@
+import { systemType } from '../systemType';
 import React, { useState } from 'react';
 import {
   Alert,
@@ -42,7 +43,7 @@ export default function SettingsScreen({ navigation }) {
   const dirty =
     name.trim() !== user.name ||
     about.trim() !== user.about ||
-    (cleanUsername !== '' && cleanUsername !== (user.username || '')) ||
+    (!user.username && cleanUsername !== '') ||
     phone.trim() !== (user.phone || '');
 
   const save = async () => {
@@ -50,7 +51,7 @@ export default function SettingsScreen({ navigation }) {
     setSaving(true);
     try {
       const body = { name: name.trim(), about: about.trim() };
-      if (cleanUsername && cleanUsername !== (user.username || '')) body.username = cleanUsername;
+      if (!user.username && cleanUsername) body.username = cleanUsername;
       if (phone.trim() !== (user.phone || '')) body.phone = phone.trim();
       const { user: me } = await api('/users/me', { method: 'PATCH', body });
       updateUser(me);
@@ -116,7 +117,7 @@ export default function SettingsScreen({ navigation }) {
     />
   );
 
-  const wallpaperLabel = !user.wallpaper ? 'Default' : user.wallpaper.startsWith('color:') ? 'Solid colour' : 'Photo';
+  const wallpaperLabel = !user.wallpaper ? 'Default' : user.wallpaper.startsWith('color:') ? 'Solid colour' : user.wallpaper.startsWith('preset:') ? 'Premium · ' + user.wallpaper.slice(7) : 'Photo';
 
 const confirmLogout = async () => {
   if (Platform.OS === 'web') {
@@ -233,16 +234,27 @@ const confirmLogout = async () => {
             <TextInput value={name} onChangeText={setName} style={styles.input} maxLength={50} placeholder="Your name" placeholderTextColor={colors.textMuted} />
             <View style={styles.divider} />
             <Text style={styles.label}>Username</Text>
-            <TextInput
-              value={username}
-              onChangeText={setUsername}
-              style={styles.input}
-              maxLength={21}
-              autoCapitalize="none"
-              autoCorrect={false}
-              placeholder="username"
-              placeholderTextColor={colors.textMuted}
-            />
+            {user.username ? (
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Text selectable style={[styles.input, { flex: 1 }]}>@{user.username}</Text>
+                <Ionicons name="lock-closed-outline" size={17} color={colors.textMuted} />
+              </View>
+            ) : (
+              <TextInput
+                value={username}
+                onChangeText={setUsername}
+                style={styles.input}
+                maxLength={21}
+                autoCapitalize="none"
+                autoCorrect={false}
+                placeholder="username"
+                placeholderTextColor={colors.textMuted}
+                editable={!saving}
+              />
+            )}
+            <Text style={styles.fieldHint}>
+              {user.username ? 'Your username is permanent.' : 'Choose carefully. You cannot change your username after saving.'}
+            </Text>
             <View style={styles.divider} />
             <Text style={styles.label}>Phone number (optional)</Text>
             <TextInput
@@ -284,7 +296,7 @@ const confirmLogout = async () => {
                     accessibilityLabel={label} onPress={() => select(key)}
                     style={[styles.themeOption, selected && styles.themeSelected]}>
                     <Ionicons name={icon} size={19} color={tint} />
-                    <Text style={{ color: tint, fontSize: 13, fontWeight: '600' }}>{label}</Text>
+                    <Text style={{ color: tint, fontSize: 13, ...systemType.semibold }}>{label}</Text>
                   </Pressable>
                 );
               })}
@@ -353,7 +365,7 @@ const confirmLogout = async () => {
             <Pressable style={styles.infoRow} onPress={() => navigation.navigate('Wallpaper')} accessibilityRole="button">
               <Ionicons name="image-outline" size={22} color={colors.accent} />
               <View style={styles.rowBody}>
-                <Text style={styles.rowTitle}>Chat wallpaper</Text>
+                <Text style={styles.rowTitle}>Chat Theme &amp; Wallpaper</Text>
                 <Text style={styles.rowHint}>{wallpaperLabel}</Text>
               </View>
               <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
@@ -388,7 +400,7 @@ const confirmLogout = async () => {
 
 const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  title: { color: colors.text, fontSize: 30, fontWeight: '700', marginHorizontal: 18, marginTop: 10 },
+  title: { color: colors.text, fontSize: 30, ...systemType.bold, marginHorizontal: 18, marginTop: 10 },
   profile: { alignItems: 'center', paddingVertical: 22 },
   cameraBadge: {
     position: 'absolute',
@@ -414,14 +426,14 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  label: { color: colors.textMuted, fontSize: 12, fontWeight: '600', marginTop: 4 },
+  label: { color: colors.textMuted, fontSize: 12, ...systemType.semibold, marginTop: 4 },
   input: { color: colors.text, fontSize: 16, paddingVertical: 8 },
   divider: { height: 1, backgroundColor: colors.divider, marginVertical: 8 },
   infoRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6 },
   themeRow: { flexDirection: 'row', gap: 6 },
   themeOption: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 5, minHeight: 62, paddingVertical: 8, borderRadius: 12, backgroundColor: colors.input },
   themeSelected: { backgroundColor: colors.accent },
-  sectionTitle: { color: colors.textMuted, fontSize: 13, fontWeight: '600', marginHorizontal: 20, marginBottom: 8, marginTop: 4 },
+  sectionTitle: { color: colors.textMuted, fontSize: 13, ...systemType.semibold, marginHorizontal: 20, marginBottom: 8, marginTop: 4 },
   rowTitle: { color: colors.text, fontSize: 16 },
   rowBody: { flex: 1, marginLeft: 12, marginRight: 8 },
   rowHint: { color: colors.textMuted, fontSize: 12.5, marginTop: 3, lineHeight: 17 },

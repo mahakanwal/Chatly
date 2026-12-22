@@ -1,8 +1,9 @@
+import { systemType } from '../systemType';
 import React, { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { createThemeStyles } from '../context/ThemeContext';
-import Avatar from './Avatar';
+import ContactAvatar from './ContactAvatar';
 import Ticks from './Ticks';
 import { formatListTime, messagePreview } from '../utils/format';
 
@@ -50,16 +51,15 @@ function ChatListItem({ conversation, myId, isTyping, onPress, onLongPress }) {
     );
   }
 
+  const hold = onLongPress ? () => onLongPress(conversation) : undefined;
   return (
-    <Pressable
-      onPress={onPress}
-      onLongPress={onLongPress ? () => onLongPress(conversation) : undefined}
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.input }]}
-      accessibilityRole="button"
-      accessibilityLabel={`Chat with ${peer.name}${hasUnread ? `, ${unread} unread` : ''}`}
-    >
-      <Avatar uri={peer.avatar} name={peer.name} isBot={peer.isBot} isGroup={isGroup} size={60} />
-      <View style={styles.body}>
+    <View style={styles.row}>
+      <ContactAvatar peer={peer} isGroup={isGroup} blocked={conversation.blockedByMe} size={60}
+        onFallback={onPress} onLongPress={hold} />
+      <Pressable onPress={onPress} onLongPress={hold}
+        style={({ pressed }) => [styles.body, pressed && { backgroundColor: colors.input }]}
+        accessibilityRole="button"
+        accessibilityLabel={`Chat with ${peer.name}${hasUnread ? `, ${unread} unread` : ''}` }>
         <View style={styles.topLine}>
           <Text style={styles.name} numberOfLines={1}>
             {peer.name || peer.phone}
@@ -79,8 +79,8 @@ function ChatListItem({ conversation, myId, isTyping, onPress, onLongPress }) {
             </View>
           ) : null}
         </View>
-      </View>
-    </Pressable>
+      </Pressable>
+    </View>
   );
 }
 
@@ -95,7 +95,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   },
   body: {
     flex: 1,
-    marginLeft: 16,
+    paddingLeft: 16,
     paddingRight: 18,
     paddingVertical: 10,
     borderBottomWidth: 1,
@@ -110,7 +110,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     flex: 1,
     color: colors.text,
     fontSize: 17,
-    fontWeight: '700',
+    ...systemType.bold,
     marginRight: 8,
     letterSpacing: 0.1,
   },
@@ -145,7 +145,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   badgeText: {
     color: colors.onAccent,
     fontSize: 12,
-    fontWeight: '700',
+    ...systemType.bold,
   },
   aiBadge: {
     borderRadius: 8,
@@ -159,7 +159,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   aiBadgeText: {
     color: colors.accent,
     fontSize: 11,
-    fontWeight: '800',
+    ...systemType.heavy,
     letterSpacing: 0.6,
   },
 }));

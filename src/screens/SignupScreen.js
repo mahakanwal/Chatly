@@ -1,3 +1,4 @@
+import { systemType } from '../systemType';
 import React, { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -95,6 +96,7 @@ export default function SignupScreen({ navigation }) {
             maxLength={21}
             accessibilityLabel="Username"
           />
+          <Text style={[styles.hint, { color: colors.textSecondary }]}>You cannot change your username after signup.</Text>
           {uStatus.message ? <Text style={[styles.hint, { color: hintColor }]}>{uStatus.message}</Text> : null}
           <AuthInput
             icon="mail-outline"
@@ -140,7 +142,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   header: { paddingHorizontal: 18, paddingTop: 8 },
   content: { padding: 24, paddingTop: 16 },
-  title: { color: colors.text, fontSize: 26, fontWeight: '700' },
+  title: { color: colors.text, fontSize: 26, ...systemType.bold },
   subtitle: { color: colors.textMuted, fontSize: 15, lineHeight: 22, marginTop: 10, marginBottom: 24 },
   hint: { fontSize: 13, marginTop: -6, marginBottom: 12, marginLeft: 18 },
   error: { color: colors.danger, marginTop: 4, textAlign: 'center' },

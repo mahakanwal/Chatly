@@ -53,7 +53,7 @@ function serializeMoment(m, viewerId, isOwner) {
     createdAt: m.createdAt,
     reactions: (m.reactions || []).map((r) => ({ user: String(r.user), emoji: r.emoji, at: r.at })),
     myReaction: (m.reactions || []).find((r) => String(r.user) === String(viewerId))?.emoji || null,
-    likes: (m.likes || []).map(String),
+    likes: isOwner ? (m.likes || []).map(String) : undefined,
     likeCount: (m.likes || []).length,
     liked: (m.likes || []).some((id) => String(id) === String(viewerId)),
     expiresAt: m.expiresAt,

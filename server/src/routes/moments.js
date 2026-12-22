@@ -131,7 +131,7 @@ router.post('/:id/like', async (req, res) => {
   await m.save();
   const out = (m.likes || []).map(String);
   emitToUser(m.user, 'moment:liked', { momentId: String(m._id), likes: out, likeCount: out.length });
-  res.json({ liked: !already, likes: out, likeCount: out.length });
+  res.json({ liked: !already, likeCount: out.length });
 });
 
 // GET /api/moments/:id/viewers (owner only)

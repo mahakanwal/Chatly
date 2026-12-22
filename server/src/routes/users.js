@@ -6,13 +6,14 @@ const Message = require('../models/Message');
 const Report = require('../models/Report');
 const { disconnectUser } = require('../realtime');
 const { toE164, countryOf } = require('../utils/phone');
-const { normalizeUsername, usernameError } = require('../utils/accounts');
+const { EMAIL_RE, normalizeEmail, normalizeUsername, usernameError } = require('../utils/accounts');
 const { singleFile } = require('../middleware/upload');
 const { uploadBuffer, destroy } = require('../services/storage');
 const { broadcastPresence } = require('../services/presence');
 const { isOnline } = require('../realtime');
 
 const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+const USERNAME_LOCKED = 'Your username is permanent and cannot be changed.';
 const BOOL_SETTINGS = ['hideLastSeen', 'readReceipts', 'notifyMessages', 'notifyGroups', 'notifyMoments'];
 
 // GET /api/users/me
@@ -24,11 +25,14 @@ router.patch('/me', async (req, res) => {
   if (username !== undefined) {
     const next = normalizeUsername(username);
     if (next !== req.user.username) {
+      if (req.user.username) return res.status(409).json({ message: USERNAME_LOCKED });
       const problem = usernameError(next);
       if (problem) return res.status(400).json({ message: problem });
       if (await User.exists({ username: next, _id: { $ne: req.user._id } })) {
         return res.status(409).json({ message: 'This username is taken' });
       }
+      // Match only an unclaimed account at write time, even if two devices race.
+      req.user.$where = { username: { $in: [null, ''] }, isDeleted: { $ne: true } };
       req.user.username = next;
     }
   }
@@ -56,7 +60,18 @@ router.patch('/me', async (req, res) => {
   BOOL_SETTINGS.forEach((key) => {
     if (req.body[key] !== undefined) req.user[key] = Boolean(req.body[key]);
   });
-  await req.user.save();
+  try {
+    await req.user.save();
+  } catch (err) {
+    if (req.user.$where?.username &&
+        (err instanceof mongoose.Error.DocumentNotFoundError || err instanceof mongoose.Error.VersionError)) {
+      return res.status(409).json({ message: USERNAME_LOCKED });
+    }
+    if (err.code === 11000 && err.keyPattern?.username) {
+      return res.status(409).json({ message: 'This username is taken' });
+    }
+    throw err;
+  }
 
   // Contacts see the privacy change right away
   if (privacyBefore !== Boolean(req.user.hideLastSeen)) {
@@ -65,14 +80,44 @@ router.patch('/me', async (req, res) => {
   res.json({ user: req.user.toSelf() });
 });
 
-// PUT /api/users/me/wallpaper { color: '#RRGGBB' } -> solid colour wallpaper
+const presets = ['dusk', 'aurora', 'dunes', 'lagoon', 'orchid', 'alpine'];
+
+function readTheme(body) {
+  const settings = {};
+  if (body.wallpaperOpacity !== undefined) {
+    if (!['number', 'string'].includes(typeof body.wallpaperOpacity) || !/^(100|[1-9]?\d)$/.test(String(body.wallpaperOpacity))) return null;
+    settings.wallpaperOpacity = Number(body.wallpaperOpacity);
+  }
+  for (const key of ['sentBubble', 'receivedBubble']) {
+    if (body[key] === undefined) continue;
+    if (typeof body[key] !== 'string' || (body[key] && !HEX_COLOR.test(body[key]))) return null;
+    settings[key] = body[key];
+  }
+  return settings;
+}
+
+// Omit the background to update bubbles or opacity without replacing a photo.
 router.put('/me/wallpaper', async (req, res) => {
-  const color = String(req.body.color || '');
-  if (!HEX_COLOR.test(color)) return res.status(400).json({ message: 'Choose a valid colour' });
-  if (req.user.wallpaperPublicId) destroy(req.user.wallpaperPublicId, 'image');
-  req.user.wallpaper = `color:${color.toUpperCase()}`;
-  req.user.wallpaperPublicId = '';
+  const body = req.body || {};
+  const settings = readTheme(body);
+  const choices = ['color', 'preset', 'clear'].filter(key => body[key] !== undefined);
+  if (!settings || choices.length > 1 || (!choices.length && !Object.keys(settings).length)) {
+    return res.status(400).json({ message: 'Invalid theme' });
+  }
+  const oldId = req.user.wallpaperPublicId;
+  if (choices.length) {
+    if (typeof body.color === 'string' && HEX_COLOR.test(body.color)) {
+      req.user.wallpaper = 'color:' + body.color.toUpperCase();
+    } else if (presets.includes(body.preset)) {
+      req.user.wallpaper = 'preset:' + body.preset;
+    } else if (body.clear === true) {
+      req.user.wallpaper = '';
+    } else return res.status(400).json({ message: 'Invalid wallpaper' });
+    req.user.wallpaperPublicId = '';
+  }
+  Object.assign(req.user, settings);
   await req.user.save();
+  if (choices.length && oldId) destroy(oldId, 'image');
   res.json({ user: req.user.toSelf() });
 });
 
@@ -80,6 +125,8 @@ router.put('/me/wallpaper', async (req, res) => {
 router.post('/me/wallpaper', singleFile('file'), async (req, res) => {
   if (!req.file) return res.status(400).json({ message: 'No image uploaded' });
   if (!req.file.mimetype.startsWith('image/')) return res.status(400).json({ message: 'Wallpaper must be an image' });
+  const settings = readTheme(req.body || {});
+  if (!settings) return res.status(400).json({ message: 'Invalid theme' });
   let media;
   try {
     media = await uploadBuffer(req.file.buffer, {
@@ -92,6 +139,7 @@ router.post('/me/wallpaper', singleFile('file'), async (req, res) => {
     return res.status(502).json({ message: `Upload failed: ${err.message || 'storage error'}` });
   }
   const oldId = req.user.wallpaperPublicId;
+  Object.assign(req.user, settings);
   req.user.wallpaper = media.url;
   req.user.wallpaperPublicId = media.publicId;
   await req.user.save();
@@ -177,14 +225,18 @@ router.post('/sync', async (req, res) => {
   res.json({ users: users.map((u) => u.toPublic()) });
 });
 
-// GET /api/users/search?q=... -> find people by username (starts with) or by a full phone number
+// GET /api/users/search?q=... -> find people by username (starts with) or full email or phone number
 router.get('/search', async (req, res) => {
-  const q = String(req.query.q || '').trim().replace(/^@/, '').slice(0, 30);
+  const input = String(req.query.q || '').trim();
+  const emailSearch = input.indexOf('@', 1) !== -1;
+  const q = emailSearch ? normalizeEmail(input) : input.replace(/^@/, '').slice(0, 30);
   if (q.length < 2) return res.json({ users: [] });
   const base = { isBot: false, isDeleted: { $ne: true }, _id: { $ne: req.user._id } };
 
   let users = [];
-  if (/^[+\d][\d\s\-()]{6,}$/.test(q)) {
+  if (emailSearch) {
+    if (EMAIL_RE.test(q)) users = await User.find({ ...base, email: q }).limit(1);
+  } else if (/^[+\d][\d\s\-()]{6,}$/.test(q)) {
     const phone = toE164(q, countryOf(req.user.phone) || 'PK');
     if (phone) users = await User.find({ ...base, phone }).limit(5);
   } else {
@@ -248,6 +300,8 @@ router.delete('/me', async (req, res) => {
   me.about = '';
   me.avatar = '';
   me.avatarPublicId = '';
+  me.wallpaperOpacity = 100;
+  me.sentBubble = me.receivedBubble = '';
   me.wallpaper = '';
   me.wallpaperPublicId = '';
   me.pushTokens = [];

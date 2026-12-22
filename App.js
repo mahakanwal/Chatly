@@ -1,7 +1,11 @@
+import { MomentsProvider } from './src/context/MomentsContext';
+import { systemType } from './src/systemType';
 import React, { useEffect } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import { handleMessageAction } from './src/utils/notificationActions';
+import { messageTray } from './src/utils/notifications';
 import * as Notifications from 'expo-notifications';
 import { DarkTheme, DefaultTheme, NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -65,6 +69,7 @@ const webFocusStyles = (colors, isDark) => `
 
 const navigationTheme = (colors, base) => ({
   ...base,
+  ...(Platform.OS === 'android' && { fonts: { regular: {}, medium: {}, bold: {}, heavy: {} } }),
   colors: {
     ...base.colors,
     background: colors.bg,
@@ -101,16 +106,31 @@ function OfflineScreen() {
 /** Opens the right chat when a push notification is tapped. */
 function useNotificationNavigation(enabled) {
   useEffect(() => {
-    if (!enabled) return undefined;
+    if (Platform.OS !== 'web') return messageTray.watch();
+  }, []);
+  useEffect(() => {
+    if (!enabled || Platform.OS === 'web') return undefined;
+    let disposed = false;
     const open = (response, attempt = 0) => {
-      const conversationId = response?.notification?.request?.content?.data?.conversationId;
-      if (!conversationId) return;
-      if (navigationRef.isReady()) navigationRef.navigate('Chat', { conversationId });
-      else if (attempt < 10) setTimeout(() => open(response, attempt + 1), 300);
+      if (disposed || !response) return;
+      if (response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) {
+        Notifications.clearLastNotificationResponse();
+        handleMessageAction(response);
+        return;
+      }
+      const data = response.notification?.request?.content?.data;
+      if (!data?.conversationId && !data?.moment) return;
+      if (!navigationRef.isReady()) {
+        if (attempt < 10) setTimeout(() => open(response, attempt + 1), 300);
+        return;
+      }
+      if (data.moment) navigationRef.navigate('Main', { screen: 'Moments' });
+      else navigationRef.navigate('Chat', { conversationId: data.conversationId });
+      Notifications.clearLastNotificationResponse();
     };
     Notifications.getLastNotificationResponseAsync().then(open).catch(() => {});
     const sub = Notifications.addNotificationResponseReceivedListener(open);
-    return () => sub.remove();
+    return () => { disposed = true; sub.remove(); };
   }, [enabled]);
 }
 
@@ -180,13 +200,15 @@ function ThemedApp() {
       {Platform.OS === 'web' && <style>{webFocusStyles(colors, isDark)}</style>}
       <AuthProvider>
         <SocketProvider>
-          <CallProvider>
-            <NavigationContainer ref={navigationRef} theme={navTheme}>
-              <StatusBar style={isDark ? 'light' : 'dark'} />
-              <RootNavigator />
-            </NavigationContainer>
-            <CallOverlay />
-          </CallProvider>
+          <MomentsProvider>
+            <CallProvider>
+              <NavigationContainer ref={navigationRef} theme={navTheme}>
+                <StatusBar style={isDark ? 'light' : 'dark'} />
+                <RootNavigator />
+              </NavigationContainer>
+              <CallOverlay />
+            </CallProvider>
+          </MomentsProvider>
         </SocketProvider>
       </AuthProvider>
     </SafeAreaProvider>
@@ -195,6 +217,6 @@ function ThemedApp() {
 
 const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   center: { flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', padding: 24 },
-  offlineTitle: { color: colors.text, fontSize: 20, fontWeight: '700' },
+  offlineTitle: { color: colors.text, fontSize: 20, ...systemType.bold },
   offlineText: { color: colors.textMuted, fontSize: 15, marginTop: 8, textAlign: 'center' },
 }));
