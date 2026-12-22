@@ -25,7 +25,7 @@ export default function MediaViewerScreen({ route, navigation }) {
       ) : (
         <ZoomPhoto key={url} uri={url} />
       )}
-      <SafeAreaView style={styles.top} pointerEvents="box-none">
+      <SafeAreaView edges={['top', 'left', 'right']} style={styles.top} pointerEvents="box-none">
         <RoundButton icon="close" onPress={() => navigation.goBack()} size={42} accessibilityLabel="Close" />
         {type === 'image' && url && !viewOnce && (
           <RoundButton icon="download-outline" onPress={() => savePhoto(url)} size={42} accessibilityLabel="Save photo" />
@@ -37,5 +37,12 @@ export default function MediaViewerScreen({ route, navigation }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#000' },
-  top: { position: 'absolute', top: 0, left: 16, right: 16, flexDirection: 'row', justifyContent: 'space-between' },
+  top: {
+    position: 'absolute',
+    top: 16,
+    left: 20,
+    right: 20,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
 });
