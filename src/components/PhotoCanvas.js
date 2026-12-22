@@ -6,6 +6,18 @@ const colours = ['#ff514b', '#ffe349', '#48e5a2', '#50bcff', '#b47bff', '#ffffff
 const stickers = ['❤️','😂','😍','🔥','👍','✨','😎','🙈','🎉','🥰','✅','❌','⭐','👀','👉','💯','😢','🤍','🌹','🤫'];
 const clamp = (x, min, max) => Math.max(min, Math.min(max, x));
 
+function textLayer(ctx, box, draft) {
+  const { x, y, w, h } = box;
+  const lines = draft.text.trim().split('\n');
+  ctx.save();
+  ctx.font = 'bold 100px sans-serif';
+  const width = Math.max(1, ...lines.map(line => ctx.measureText(line).width)) / 100;
+  ctx.restore();
+  const size = Math.min(Math.min(w,h) * draft.scale / 100, w * 0.92 / width, h * 0.75 / lines.length);
+  return { lines, size, color: draft.color, x: x+w/2, y: y+h/2,
+    halfWidth: width * size / 2, halfHeight: lines.length * size * 0.62 };
+}
+
 function paint(canvas, image, { box, layers }, draft) {
   const { x, y, w, h } = box;
   if (canvas.width !== w || canvas.height !== h) {
@@ -19,7 +31,22 @@ function paint(canvas, image, { box, layers }, draft) {
   ctx.translate(-x, -y);
   ctx.drawImage(image, 0, 0);
   for (const item of layers) {
-    if (item.emoji) {
+    if (item.lines) {
+      ctx.save();
+      ctx.font = 'bold ' + item.size + 'px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = item.color;
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = item.size * 0.09;
+      ctx.strokeStyle = item.color === '#15161c' ? '#ffffffdd' : '#000b';
+      item.lines.forEach((line, index) => {
+        const top = item.y + (index - (item.lines.length - 1) / 2) * item.size * 1.24;
+        ctx.strokeText(line, item.x, top);
+        ctx.fillText(line, item.x, top);
+      });
+      ctx.restore();
+    } else if (item.emoji) {
       ctx.font = item.size + 'px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -66,6 +93,8 @@ export default function PhotoCanvas({ loadPhoto, onSubmit, onCancel }) {
   const [crop, setCrop] = useState(null);
   const [color, setColor] = useState(colours[1]);
   const [size, setSize] = useState(5);
+  const [caption, setCaption] = useState('');
+  const [draft, setDraft] = useState(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const current = history[history.length - 1];
@@ -93,9 +122,15 @@ export default function PhotoCanvas({ loadPhoto, onSubmit, onCancel }) {
     return () => { alive = false; };
   }, []);
 
+  function withText() {
+    if (!draft?.text.trim()) return current;
+    const layer = textLayer(canvas.current.getContext('2d'), current.box, draft);
+    return { ...current, layers: [...current.layers, layer] };
+  }
+
   useEffect(() => {
-    if (current) paint(canvas.current, image.current, current, crop);
-  }, [current, crop]);
+    if (current) paint(canvas.current, image.current, withText(), crop);
+  }, [current, crop, draft]);
 
   function commit(next) {
     setHistory(items => [...items.slice(-39), next]);
@@ -117,7 +152,7 @@ export default function PhotoCanvas({ loadPhoto, onSubmit, onCancel }) {
   }
 
   function start(e) {
-    if (!current || busy || !e.isPrimary || gesture.current) return;
+    if (!current || busy || draft || !e.isPrimary || gesture.current) return;
     const p = position(e);
     const { w,h } = current.box;
     const g = { start: p, id: e.pointerId, layers: current.layers.slice() };
@@ -132,12 +167,14 @@ export default function PhotoCanvas({ loadPhoto, onSubmit, onCancel }) {
     } else {
       for (let i = g.layers.length-1; i >= 0; i--) {
         const item = g.layers[i];
-        if (item.emoji && Math.hypot(item.x-p.x,item.y-p.y) < item.size*0.72) {
-          g.sticker = g.layers.splice(i,1)[0];
+        const hitText = item.lines && Math.abs(item.x-p.x) <= Math.max(item.halfWidth, w*0.05)
+          && Math.abs(item.y-p.y) <= Math.max(item.halfHeight, h*0.05);
+        if (hitText || (item.emoji && Math.hypot(item.x-p.x,item.y-p.y) < item.size*0.72)) {
+          g.layer = g.layers.splice(i,1)[0];
           break;
         }
       }
-      if (!g.sticker) return;
+      if (!g.layer) return;
     }
     gesture.current = g;
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -156,7 +193,14 @@ export default function PhotoCanvas({ loadPhoto, onSubmit, onCancel }) {
     } else {
       const layers = g.layers.slice();
       if (g.pen) g.pen.points.push(p);
-      if (g.sticker) layers.push({ ...g.sticker, x: g.sticker.x+p.x-g.start.x, y: g.sticker.y+p.y-g.start.y });
+      if (g.layer) {
+        const { x, y, w, h } = current.box;
+        const dx = Math.min(g.layer.halfWidth || 0, w/2);
+        const dy = Math.min(g.layer.halfHeight || 0, h/2);
+        layers.push({ ...g.layer,
+          x: clamp(g.layer.x+p.x-g.start.x, x+dx, x+w-dx),
+          y: clamp(g.layer.y+p.y-g.start.y, y+dy, y+h-dy) });
+      }
       const next = { ...current, layers };
       if (finish) commit(next);
       else paint(canvas.current,image.current,next);
@@ -174,7 +218,7 @@ export default function PhotoCanvas({ loadPhoto, onSubmit, onCancel }) {
         paint(c, image.current, current);
         result = { data: c.toDataURL('image/jpeg',0.92), width: c.width, height: c.height };
       }
-      if (!await onSubmit(result)) throw new Error();
+      if (!await onSubmit(result, caption.trim())) throw new Error();
     } catch {
       setError('Could not send. Please try again.');
       setBusy(false);
@@ -200,12 +244,21 @@ export default function PhotoCanvas({ loadPhoto, onSubmit, onCancel }) {
       .photoEdit .tray {display:flex;overflow-x:auto;gap:5px;touch-action:pan-x;padding:5px 12px}
       .photoEdit .tray button {font-size:25px;padding:0 5px}
       .photoEdit nav {justify-content:center;padding:8px 4px 15px;gap:5px;flex-wrap:wrap}
+      .photoEdit .row {display:flex;align-items:center;gap:8px;padding:4px 12px 10px}
+      .photoEdit textarea {flex:1;min-width:0;resize:none;background:#26272e;color:white;
+        border:1px solid #41414a;border-radius:20px;user-select:text;-webkit-user-select:text;
+        padding:10px 14px;font:16px/22px system-ui;touch-action:pan-y}
+      .photoEdit textarea:focus {outline:1px solid #ff756c}
+      .photoEdit textarea::placeholder {color:#b4b5bf}
+      .photoEdit nav.tools {padding-bottom:6px}
+      .photoEdit .scale {display:flex;align-items:center;justify-content:center;gap:10px;width:100%}
+      .photoEdit input {accent-color:#ff514b}
       .photoEdit small {display:block;text-align:center;color:#cccdd5;padding:8px 4px}
     `}</style>
     <header>
       <button disabled={busy} onClick={() => onCancel()}>Cancel</button>
       <strong>Edit photo</strong>
-      <button disabled={busy || !!crop || history.length < 2}
+      <button disabled={busy || !!crop || !!draft || history.length < 2}
         onClick={() => setHistory(history.slice(0,-1))}>Undo</button>
     </header>
     <main>
@@ -215,7 +268,28 @@ export default function PhotoCanvas({ loadPhoto, onSubmit, onCancel }) {
         onPointerCancel={() => { gesture.current = null; paint(canvas.current,image.current,current,crop); }} />
     </main>
     {error && <small role="alert">{error}</small>}
-    {crop ? <>
+    {draft ? <>
+      <aside>
+        {colours.map(c => <button className="swatch" key={c} aria-label={c} aria-pressed={draft.color === c}
+          style={{ background:c }} onClick={() => setDraft({ ...draft, color:c })} />)}
+        <label className="scale">Size
+          <input aria-label="Text size" type="range" min="4" max="24" value={draft.scale}
+            onChange={e => setDraft({ ...draft, scale:Number(e.target.value) })} />
+        </label>
+      </aside>
+      <div className="row">
+        <textarea autoFocus rows={2} maxLength={200} dir="auto" placeholder="Text on photo"
+          aria-label="Text on photo" value={draft.text}
+          onChange={e => setDraft({ ...draft, text:e.target.value })} />
+      </div>
+      <nav>
+        <button onClick={() => setDraft(null)}>Cancel text</button>
+        <button className="send" disabled={!draft.text.trim()} onClick={() => {
+          commit(withText());
+          setDraft(null);
+        }}>Add text</button>
+      </nav>
+    </> : crop ? <>
       <small>Drag the corners to crop</small>
       <nav>
         <button onClick={() => setCrop(null)}>Cancel crop</button>
@@ -239,16 +313,25 @@ export default function PhotoCanvas({ loadPhoto, onSubmit, onCancel }) {
         <div className="tray">{stickers.map(icon =>
           <button key={icon} onClick={() => addSticker(icon)}>{icon}</button>)}</div>
       </>}
-      <nav>
-        {current && <>
+      {mode === 'Preview' && current?.layers.some(item => item.lines) && <small>Drag text to move it</small>}
+      {current && <nav className="tools">
           <button onClick={() => setCrop(current.box)}>Crop</button>
+          <button onClick={() => {
+            setMode('Preview');
+            setDraft({ text:'', color:'#ffffff', scale:10 });
+          }}>Text</button>
           {['Marker','Stickers'].map(tool => <button key={tool} aria-pressed={mode === tool}
             onClick={() => setMode(mode === tool ? 'Preview' : tool)}>{tool}</button>)}
-        </>}
+      </nav>}
+      <div className="row">
+        <textarea rows={caption.includes('\n') || caption.length > 25 ? 2 : 1} dir="auto"
+          placeholder="Add a caption…" aria-label="Photo caption" maxLength={8000}
+          disabled={busy} value={caption} onFocus={() => setMode('Preview')}
+          onChange={e => setCaption(e.target.value)} />
         <button className="send" disabled={busy || (!current && !error)} onClick={send}>
           {busy ? 'Sending…' : current || !error ? 'Send' : 'Send original'}
         </button>
-      </nav>
+      </div>
     </>}
   </div>;
 }

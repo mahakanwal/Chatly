@@ -18,7 +18,7 @@ export default function PhotoEditor({ file, onClose, onSend }) {
     return 'data:' + file.type + ';base64,' + await source.base64();
   }
 
-  async function submit(result) {
+  async function submit(result, caption = '') {
     if (sending.current) return false;
     sending.current = true;
     let temp;
@@ -37,7 +37,7 @@ export default function PhotoEditor({ file, onClose, onSend }) {
         attachment = { name, uri: temp?.uri || data, type: 'image/jpeg', kind: 'image',
           width, height, size: temp?.size || Math.floor(bytes.length * 0.75) };
       }
-      if (!await onSend('', attachment)) return false;
+      if (!await onSend(caption.trim(), attachment)) return false;
       onClose();
       return true;
     } catch {
