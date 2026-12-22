@@ -430,6 +430,27 @@ export default function ChatScreen({ route, navigation }) {
   ];
 
   // ---------- Message actions ----------
+  const applyStar = useCallback(({ conversationId: id, messageId, starred }) => {
+    if (String(id) !== String(conversationId)) return;
+    const update = m => m?._id === messageId && !m.deleted ? { ...m, starred } : m;
+    setMessages(prev => prev.map(update));
+    setActionMsg(update);
+  }, [conversationId]);
+  useSocketEvent('message:starred', applyStar);
+  useSocketEvent('conversation:cleared', ({ conversationId: id }) => {
+    if (String(id) === String(conversationId) && focusedRef.current) loadLatest();
+  });
+
+  const changeStar = useCallback(async m => {
+    try {
+      applyStar(await api('/messages/' + m._id + '/star', {
+        method:'PATCH', body:{ conversationId, starred:!m.starred },
+      }));
+    } catch (err) {
+      Alert.alert('Could not update star', err.message);
+    }
+  }, [conversationId, applyStar]);
+
   const deleteMessage = async (m, scope) => {
     if (m.failed || m.pending) {
       outbox.discard(m);
@@ -476,6 +497,10 @@ export default function ChatScreen({ route, navigation }) {
         },
       });
     }
+    if (!removed && !m.deleted && !m.viewOnce && !m.pending && !m.failed && m.type !== 'system') {
+      opts.push({ label:m.starred ? 'Unstar message' : 'Star message', icon:m.starred ? 'star-outline' : 'star',
+        onPress:() => changeStar(m) });
+    }
     if (canPin && !m.deleted && !m.viewOnce && !m.pending && !m.failed && m.type !== 'system') {
       const pinned = pin?._id === m._id;
       opts.push({
@@ -509,7 +534,7 @@ export default function ChatScreen({ route, navigation }) {
     }
     return opts;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [actionMsg, user._id, isAI, canPin, pin, changePin, forgetPin]);
+  }, [actionMsg, user._id, isAI, canPin, pin, changePin, forgetPin, changeStar, removed]);
 
   const openMedia = useCallback(
     (m) => navigation.navigate('MediaViewer', viewerParams(m, historyRef.current, conversationId)),

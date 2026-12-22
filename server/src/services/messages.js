@@ -47,7 +47,7 @@ function serializeReply(reply) {
   };
 }
 
-function serialize(msg) {
+function serialize(msg, viewerId) {
   const m = msg.toObject ? msg.toObject() : msg;
   const deleted = Boolean(m.deletedForEveryone);
   // View Once content is NEVER sent in a list/socket payload — only the
@@ -71,6 +71,9 @@ function serialize(msg) {
     status: m.status,
     reactions: (m.reactions || []).map((r) => ({ user: String(r.user), emoji: r.emoji, at: r.at })),
     deleted,
+    ...(viewerId ? {
+      starred: !deleted && !hidden && (m.starredBy || []).some(id => String(id) === String(viewerId)),
+    } : {}),
     clientId: m.clientId,
     createdAt: m.createdAt,
     deliveredAt: m.deliveredAt,

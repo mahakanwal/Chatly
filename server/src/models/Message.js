@@ -36,6 +36,7 @@ const messageSchema = new Schema(
     seenAt: Date,
     deletedForEveryone: { type: Boolean, default: false },
     deletedFor: [{ type: Types.ObjectId, ref: 'User' }],
+    starredBy: [{ type: Types.ObjectId, ref: 'User' }],
     // Groups: who received / read the message (status turns delivered / seen when everyone has)
     deliveredTo: [{ type: Types.ObjectId, ref: 'User' }],
     readBy: [
@@ -78,6 +79,7 @@ const messageSchema = new Schema(
 );
 
 messageSchema.index({ conversation: 1, createdAt: -1 });
+messageSchema.index({ starredBy: 1, _id: -1 });
 messageSchema.index({ conversation: 1, createdAt: -1, _id: -1 });
 messageSchema.index({ recipient: 1, seenAt: 1, deletedForEveryone: 1, conversation: 1 });
 // Older releases could write duplicate IDs. Index new sends without rewriting history.

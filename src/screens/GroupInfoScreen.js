@@ -325,6 +325,8 @@ export default function GroupInfoScreen({ route, navigation }) {
           })}
         </View>
 
+        <PrimaryButton title="Starred messages" variant="secondary" style={{marginHorizontal:16}}
+          onPress={() => navigation.navigate('StarredMessages', { conversationId })} />
         <ClearChatButton conversationId={conversationId} navigation={navigation} disabled={busy} />
         <PrimaryButton title="Exit group" variant="danger" onPress={exitGroup} disabled={busy} style={{ marginHorizontal: 16, marginTop: 12 }} />
       </ScrollView>

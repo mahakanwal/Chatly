@@ -5,6 +5,60 @@ const Conversation = require('../models/Conversation');
 const { emitToUser } = require('../realtime');
 const { destroy } = require('../services/storage');
 const { visibleFilter } = require('../services/conversations');
+const { serialize } = require('../services/messages');
+const User = require('../models/User');
+
+const canStar = { deletedForEveryone: false, viewOnce: { $ne: true }, type: { $ne: 'system' } };
+
+router.patch('/:id/star', async (req, res) => {
+  const me = req.user._id;
+  const { conversationId, starred } = req.body || {};
+  if (typeof starred !== 'boolean' || typeof conversationId !== 'string' ||
+    !mongoose.isValidObjectId(conversationId) || !mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ message: 'Invalid star request' });
+  }
+  const conv = await Conversation.findOne({ _id:conversationId, participants:me }).select('clearedAt').lean();
+  if (!conv) return res.status(404).json({ message:'Chat not found' });
+  const result = await Message.updateOne({
+    ...visibleFilter(conv, me), ...canStar, _id:req.params.id,
+  }, { [starred ? '$addToSet' : '$pull']: { starredBy:me } });
+  if (!result.matchedCount) return res.status(404).json({ message:'Message unavailable' });
+  const event = { conversationId, messageId:req.params.id, starred };
+  emitToUser(me, 'message:starred', event);
+  res.json(event);
+});
+
+router.get('/starred', async (req, res) => {
+  const me = req.user._id;
+  const { conversationId, before } = req.query;
+  const filter = { ...canStar, starredBy:me, deletedFor:{ $ne:me } };
+  if ([conversationId, before].some(v => v !== undefined && (typeof v !== 'string' || !mongoose.isValidObjectId(v)))) {
+    return res.status(400).json({ message:'Invalid starred messages filter' });
+  }
+  if (conversationId) filter.conversation = conversationId;
+  if (before) filter._id = { $lt:before };
+  const rows = await Message.find(filter).select('-replyTo').sort({ _id:-1 }).limit(41).lean();
+  const page = rows.slice(0,40);
+  const chats = await Conversation.find({ participants:me, _id:{ $in:page.map(m => m.conversation) } })
+    .select('name isGroup participants clearedAt').lean();
+  const byId = new Map(chats.map(c => [String(c._id),c]));
+  const visible = page.filter(m => {
+    const chat = byId.get(String(m.conversation));
+    if (!chat) return false;
+    const cutoff = visibleFilter(chat, me).createdAt?.$gt;
+    return !cutoff || m.createdAt > cutoff;
+  });
+  const peerId = c => c.participants.find(id => String(id) !== String(me));
+  const ids = [...visible.map(m => m.sender), ...chats.filter(c => !c.isGroup).map(peerId)].filter(Boolean);
+  const names = await User.find({ _id:{ $in:ids } }).select('name username isDeleted').lean();
+  const labels = new Map(names.map(u => [String(u._id),u.isDeleted ? 'Deleted account' : u.name || u.username]));
+  const messages = visible.map(m => {
+    const chat = byId.get(String(m.conversation));
+    return { ...serialize(m,me), chatName:chat.isGroup ? chat.name : labels.get(String(peerId(chat))),
+      senderName:String(m.sender) === String(me) ? 'You' : labels.get(String(m.sender)) };
+  });
+  res.json({ messages, next: rows.length > 40 ? page[39]._id : null });
+});
 
 const DELETE_FOR_EVERYONE_WINDOW_MS = 48 * 60 * 60 * 1000;
 
@@ -44,7 +98,7 @@ router.delete('/:id', async (req, res) => {
   const scope = req.query.scope === 'everyone' ? 'everyone' : 'me';
 
   if (scope === 'me') {
-    await Message.updateOne({ _id: msg._id }, { $addToSet: { deletedFor: req.user._id } });
+    await Message.updateOne({ _id: msg._id }, { $addToSet: { deletedFor: req.user._id }, $pull: { starredBy: req.user._id } });
     if (String(conv.pinnedMessage) === String(msg._id)) {
       emitToUser(me, 'conversation:pin', { conversationId: String(conv._id) });
     }
@@ -58,6 +112,7 @@ router.delete('/:id', async (req, res) => {
 
   if (msg.media && msg.media.publicId) destroy(msg.media.publicId, msg.media.resourceType);
   msg.deletedForEveryone = true;
+  msg.starredBy = [];
   msg.text = '';
   msg.media = null;
   await msg.save();

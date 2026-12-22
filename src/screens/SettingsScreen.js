@@ -362,6 +362,15 @@ const confirmLogout = async () => {
 
           <Text style={styles.sectionTitle}>Chats</Text>
           <View style={[styles.card, raised]}>
+            <Pressable style={styles.infoRow} onPress={() => navigation.navigate('StarredMessages')} accessibilityRole="button">
+              <Ionicons name="star" size={22} color="#E8A323" />
+              <View style={styles.rowBody}>
+                <Text style={styles.rowTitle}>Starred messages</Text>
+                <Text style={styles.rowHint}>Saved privately across your chats</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
+            </Pressable>
+            <View style={styles.divider} />
             <Pressable style={styles.infoRow} onPress={() => navigation.navigate('Wallpaper')} accessibilityRole="button">
               <Ionicons name="image-outline" size={22} color={colors.accent} />
               <View style={styles.rowBody}>

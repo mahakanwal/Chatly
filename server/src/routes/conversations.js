@@ -143,7 +143,7 @@ router.get('/:id/pin', async (req, res) => {
   const conv = await loadConversation(req, res, 'pinnedMessage clearedAt');
   if (!conv) return;
   const pin = conv.pinnedMessage && await visiblePin(conv, req.user._id, conv.pinnedMessage);
-  res.json({ pin: pin ? serialize(pin) : null });
+  res.json({ pin: pin ? serialize(pin, req.user._id) : null });
 });
 
 router.patch('/:id/pin', async (req, res) => {
@@ -179,7 +179,7 @@ router.patch('/:id/pin', async (req, res) => {
   for (const id of updated.participants) {
     emitToUser(id, 'conversation:pin', { conversationId: String(conv._id) });
   }
-  res.json({ pin: pinned ? serialize(message) : null });
+  res.json({ pin: pinned ? serialize(message, me) : null });
 });
 
 // GET /api/conversations/:id/messages?before=ISODate&limit=40
@@ -198,8 +198,9 @@ router.get('/:id/messages', async (req, res) => {
       }
     }
   }
-  const messages = await Message.find(filter).sort({ createdAt: -1, _id: -1 }).limit(limit + 1).populate('replyTo', REPLY_FIELDS).lean();
-  res.json({ messages: messages.slice(0, limit).map(serialize), hasMore: messages.length > limit });
+  const messages = await Message.find(filter).sort({ createdAt: -1, _id: -1 }).limit(limit + 1)
+    .populate({ path:'replyTo', select:REPLY_FIELDS, match:visibleFilter(conv, req.user._id) }).lean();
+  res.json({ messages: messages.slice(0, limit).map(m => serialize(m, req.user._id)), hasMore: messages.length > limit });
 });
 
 // GET /api/conversations/:id/media -> shared photos & videos
@@ -208,7 +209,7 @@ router.get('/:id/media', async (req, res) => {
   if (!conv) return;
   const filter = { ...visibleFilter(conv, req.user._id), deletedForEveryone: false, type: { $in: ['image', 'video'] } };
   const messages = await Message.find(filter).sort({ createdAt: -1 }).limit(60).lean();
-  res.json({ messages: messages.map(serialize) });
+  res.json({ messages: messages.map(m => serialize(m, req.user._id)) });
 });
 
 // Notification actions use the same membership checks and receipt privacy as an open chat.
@@ -297,8 +298,24 @@ router.delete('/:id/messages', async (req, res) => {
   const conv = await loadConversation(req, res);
   if (!conv) return;
   const now = new Date();
-  conv.clearedAt.set(String(req.user._id), now);
-  await conv.save();
+  const me = req.user._id;
+  const visible = visibleFilter(conv, me);
+  const savingStars = req.query.deleteStarred !== 'true' && await Message.exists({
+    ...visible, starredBy: me, deletedForEveryone: false, viewOnce: { $ne: true },
+  });
+  if (savingStars) {
+    // Preserve the existing join/clear cutoff. An unstar later must not hide the kept message.
+    await Message.updateMany({
+      ...visible, createdAt: { ...visible.createdAt, $lte: now },
+      $or: [{ starredBy: { $ne: me } }, { deletedForEveryone: true }],
+    }, { $addToSet: { deletedFor: me } });
+  } else {
+    conv.clearedAt.set(String(me), now);
+    await conv.save();
+    await Message.updateMany({ conversation: conv._id, starredBy: me, createdAt: { $lte: now } },
+      { $pull: { starredBy: me } });
+  }
+  require('../realtime').emitToUser(me, 'conversation:cleared', { conversationId: String(conv._id) });
   if (conv.pinnedMessage) {
     const { emitToUser } = require('../realtime');
     emitToUser(req.user._id, 'conversation:pin', { conversationId: String(conv._id) });

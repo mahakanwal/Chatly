@@ -34,6 +34,11 @@ export default function usePinnedMessage(conversationId) {
   }, [refresh]));
 
   useSocketEvent('connect', refresh);
+  useSocketEvent('message:starred', event => {
+    if (String(event.conversationId) === String(conversationId)) {
+      setPin(current => current?._id === event.messageId ? { ...current, starred:event.starred } : current);
+    }
+  });
   useSocketEvent('conversation:pin', event => {
     if (String(event.conversationId) === String(conversationId)) {
       setExpanded(false);

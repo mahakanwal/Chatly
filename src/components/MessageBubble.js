@@ -25,6 +25,7 @@ function Meta({ message, isMine, overlay, outside }) {
   const color = overlay ? '#FFFFFF' : onAccent ? colors.onAccentMuted : colors.textMuted;
   return (
     <View style={[styles.meta, overlay && styles.metaOverlay, outside && styles.metaOutside]}>
+      {message.starred && !message.deleted && <Ionicons name="star" size={12} color={overlay || onAccent ? '#fff' : '#E8A323'} style={{ marginRight:3 }} />}
       <Text style={[styles.time, { color }]}>{formatTime(message.createdAt)}</Text>
       {isMine ? (
         <View style={{ marginLeft: 3 }}>
@@ -218,10 +219,12 @@ function MessageBubble({ bubbleTint, message, isMine, myId, peerName, senderName
         onPress={handlePress}
         onLongPress={showOptions}
         delayLongPress={300}
-        style={[bubbleStyle, isMedia && styles.mediaBubble, isAudio && styles.audioBubble, isText && styles.textBubble]}
+        style={[bubbleStyle, isMedia && styles.mediaBubble, isAudio && styles.audioBubble, isText && styles.textBubble,
+          showOptions && !isMedia && styles.withArrow]}
         hitSlop={isText ? 4 : undefined}
         accessibilityHint="Long press for options"
       >
+        <View style={showOptions && isMedia && (senderName || m.replyTo || m.momentRef) ? styles.withArrow : null}>
         {senderName && !isMine ? (
           <Text style={[styles.senderName, { color: senderColor || colors.accent }, isMedia && { marginHorizontal: 6, marginTop: 2 }]} numberOfLines={1}>
             {senderName}
@@ -231,15 +234,17 @@ function MessageBubble({ bubbleTint, message, isMine, myId, peerName, senderName
         {m.momentRef?.momentId && !m.deleted ? (
           <MomentQuote moment={m.momentRef} isMine={isMine} onLongPress={() => !m.pending && !uploading && onLongPress?.(m)} />
         ) : null}
+        </View>
         {body}
+        {showOptions && (
+          <Pressable accessibilityRole="button" accessibilityLabel="Message options" hitSlop={3}
+            onPress={event => { event.stopPropagation(); showOptions(); }}
+            style={({ pressed }) => [styles.arrow, isMedia && styles.mediaArrow, { opacity: pressed ? 0.5 : 0.86 }]}>
+            <Ionicons name="chevron-down" size={15} color={isMedia ? '#fff' : textColor} />
+          </Pressable>
+        )}
       </Pressable>
       {isText ? <Meta message={m} isMine={isMine} outside /> : null}
-      {showOptions && (
-        <Pressable accessibilityRole="button" accessibilityLabel="Message options" hitSlop={3}
-          onPress={showOptions} style={({ pressed }) => [styles.arrow, { opacity: pressed ? 0.6 : 1 }]}>
-          <Ionicons name="chevron-down" size={15} color="#FFFFFF" />
-        </Pressable>
-      )}
     </View>
     {isMine && m.failed ? (
       <Pressable onPress={() => onRetry(m)} style={styles.retry} accessibilityRole="button" hitSlop={6}>
@@ -268,8 +273,10 @@ export default memo(MessageBubble);
 
 const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   col: { paddingHorizontal: 0 },
-  arrow: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center',
-    marginHorizontal: 3, backgroundColor: 'rgba(15,20,26,0.43)' },
+  withArrow: { paddingRight: 30, minHeight: 30 },
+  arrow: { position:'absolute', right:3, top:2, width:24, height:24, borderRadius:12,
+    alignItems:'center', justifyContent:'center' },
+  mediaArrow: { right:8, top:8, backgroundColor:'rgba(15,20,26,0.65)' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

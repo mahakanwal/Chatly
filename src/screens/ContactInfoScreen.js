@@ -141,6 +141,8 @@ export default function ContactInfoScreen({ route, navigation }) {
           )}
         </View>
 
+        <PrimaryButton title="Starred messages" variant="secondary" style={{marginHorizontal:16}}
+          onPress={() => navigation.navigate('StarredMessages', { conversationId })} />
         <ClearChatButton conversationId={conversationId} navigation={navigation} disabled={busy} />
         {!isAI && !peer.isDeleted ? (
           <>

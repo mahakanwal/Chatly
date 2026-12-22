@@ -32,6 +32,7 @@ import ContactInfoScreen from './src/screens/ContactInfoScreen';
 import MediaViewerScreen from './src/screens/MediaViewerScreen';
 import SendToScreen from './src/screens/SendToScreen';
 import BlockedContactsScreen from './src/screens/BlockedContactsScreen';
+import StarredMessagesScreen from './src/screens/StarredMessagesScreen';
 import WallpaperScreen from './src/screens/WallpaperScreen';
 import MomentsScreen from './src/screens/MomentsScreen';
 import MomentComposerScreen from './src/screens/MomentComposerScreen';
@@ -173,6 +174,7 @@ function RootNavigator() {
           <Stack.Screen name="ContactInfo" component={ContactInfoScreen} />
           <Stack.Screen name="SendTo" component={SendToScreen} />
           <Stack.Screen name="BlockedContacts" component={BlockedContactsScreen} />
+          <Stack.Screen name="StarredMessages" component={StarredMessagesScreen} />
           <Stack.Screen name="Wallpaper" component={WallpaperScreen} />
           <Stack.Screen name="NewGroup" component={NewGroupScreen} />
           <Stack.Screen name="GroupInfo" component={GroupInfoScreen} />

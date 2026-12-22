@@ -277,6 +277,7 @@ router.delete('/me', async (req, res) => {
   const myMoments = await Moment.find({ user: me._id }).select('media').lean();
   myMoments.forEach((m) => m.media && m.media.publicId && destroy(m.media.publicId, m.media.resourceType || 'image'));
   await Moment.deleteMany({ user: me._id });
+  await Message.updateMany({ starredBy: me._id }, { $pull: { starredBy: me._id } });
 
   // Leave every group (other members keep the history)
   const { removeMember } = require('./groups');

@@ -9,7 +9,11 @@ export function mergeUpdates(list, incoming) {
   for (const message of incoming) {
     const old = byId.get(message._id);
     if (old?.deleted) continue;
-    byId.set(message._id, old ? { ...message, status: maxStatus(old.status, message.status) } : message);
+    byId.set(message._id, old ? {
+      ...message,
+      ...(message.starred === undefined && old.starred && !message.deleted ? { starred:true } : {}),
+      status: maxStatus(old.status, message.status),
+    } : message);
   }
   return [...byId.values()].sort(newestFirst);
 }
