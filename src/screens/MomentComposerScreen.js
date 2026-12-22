@@ -32,7 +32,9 @@ export default function MomentComposerScreen({ route, navigation }) {
   const share = async (caption = text, attachment = file) => {
     if (busy) return;
     if (isText && !text.trim()) return;
-    setBusy(true);
+    // PhotoEditor owns the submission lock across the entire photo selection.
+    const photo = !isText && attachment.kind === 'image';
+    if (!photo) setBusy(true);
     try {
       if (isText) {
         await api('/moments', { method: 'POST', body: { type: 'text', text: text.trim(), bgColor } });
@@ -52,16 +54,16 @@ export default function MomentComposerScreen({ route, navigation }) {
           },
         });
       }
-      if (isText || file.kind !== 'image') navigation.goBack();
+      if (!photo) navigation.goBack();
       return true;
     } catch (err) {
-      Alert.alert('Could not share moment', err.message);
-      setBusy(false);
+      if (!photo || !Array.isArray(file)) Alert.alert('Could not share moment', err.message);
+      if (!photo) setBusy(false);
       return false;
     }
   };
 
-  if (!isText && file.kind === 'image') {
+  if (!isText && (Array.isArray(file) || file.kind === 'image')) {
     return <PhotoEditor moment file={file} onClose={() => navigation.goBack()} onSend={share} />;
   }
 

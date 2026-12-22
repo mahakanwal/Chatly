@@ -10,7 +10,7 @@ import { useMoments } from '../context/MomentsContext';
 import { Image } from 'expo-image';
 import MomentRing from '../components/MomentRing';
 import ActionSheet from '../components/ActionSheet';
-import { captureFromCamera, pickFromLibrary } from '../utils/pickers';
+import { captureFromCamera, pickPhotos, pickVideo } from '../utils/pickers';
 import { formatAgo } from '../utils/format';
 
 const MAX_VIDEO_SECONDS = 60;
@@ -31,7 +31,7 @@ export default function MomentsScreen({ navigation }) {
       Alert.alert('Video too long', `Moments can be up to ${MAX_VIDEO_SECONDS} seconds. Choose a shorter video.`);
       return;
     }
-    if (file.kind !== 'image' && file.kind !== 'video') return;
+    if (!Array.isArray(file) && file.kind !== 'image' && file.kind !== 'video') return;
     navigation.navigate('MomentComposer', { file });
   };
 
@@ -41,8 +41,9 @@ export default function MomentsScreen({ navigation }) {
   };
   const addOptions = [
     { label: 'Write a text moment', icon: 'create', onPress: () => navigation.navigate('MomentComposer', { mode: 'text' }) },
-    { label: 'Photo or video from gallery', icon: 'images', onPress: () => chooseMedia(pickFromLibrary) },
+    { label: 'Photos · up to 10', icon: 'images', onPress: () => chooseMedia(pickPhotos) },
     { label: 'Camera', icon: 'camera', onPress: () => chooseMedia(captureFromCamera) },
+    { label: 'Video from gallery', icon: 'videocam', onPress: () => chooseMedia(pickVideo) },
   ];
 
   const openViewer = (groups, index) => navigation.navigate('MomentViewer', { groups, index });
@@ -136,10 +137,10 @@ export default function MomentsScreen({ navigation }) {
               </View>}
             </View>
             <View style={styles.actions}>
-              {['Text', 'Gallery', 'Camera'].map((title, index) => (
+              {['Text', 'Photos', 'Camera', 'Video'].map((title, index) => (
                 <Pressable key={title} onPress={addOptions[index].onPress} accessibilityRole="button"
                   style={({ pressed }) => [styles.action, pressed && { opacity: 0.65 }]}>
-                  <Ionicons name={['create-outline', 'images-outline', 'camera-outline'][index]} color={colors.accent} size={21} />
+                  <Ionicons name={['create-outline', 'images-outline', 'camera-outline', 'videocam-outline'][index]} color={colors.accent} size={21} />
                   <Text style={styles.small}>{title}</Text>
                 </Pressable>
               ))}

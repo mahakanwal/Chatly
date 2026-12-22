@@ -29,20 +29,29 @@ export function assetToFile(asset) {
   };
 }
 
-export async function pickFromLibrary({ allowVideo = true, square = false } = {}) {
+export const pickPhotos = () => pickFromLibrary({ allowVideo: false, multiple: true });
+export const pickVideo = () => pickFromLibrary({ videoOnly: true });
+
+export async function pickFromLibrary({ allowVideo = true, square = false, multiple = false, videoOnly = false } = {}) {
   const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
   if (!perm.granted) {
     Alert.alert('Photos access needed', 'Allow photo library access in Settings to share photos.');
     return null;
   }
   const result = await ImagePicker.launchImageLibraryAsync({
-    mediaTypes: allowVideo ? ['images', 'videos'] : ['images'],
+    mediaTypes: videoOnly ? ['videos'] : allowVideo ? ['images', 'videos'] : ['images'],
+    ...(multiple && { allowsMultipleSelection: true, orderedSelection: true, selectionLimit: 10 }),
     quality: 0.8,
     allowsEditing: square,
     aspect: square ? [1, 1] : undefined,
     videoMaxDuration: 300,
   });
   if (result.canceled || !result.assets?.length) return null;
+  if (multiple && result.assets.length > 10) {
+    Alert.alert('Too many photos', 'Select up to 10 photos at a time.');
+    return null;
+  }
+  if (multiple && result.assets.length > 1) return result.assets.map(assetToFile);
   return assetToFile(result.assets[0]);
 }
 

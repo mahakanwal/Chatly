@@ -1,5 +1,6 @@
 'use dom';
 
+import { submitPhotos } from '../utils/photoBatch';
 import React, { useEffect, useRef, useState } from 'react';
 
 const colours = ['#ff514b', '#ffe349', '#48e5a2', '#50bcff', '#b47bff', '#ffffff', '#15161c'];
@@ -129,43 +130,63 @@ function paint(canvas, image, { box, layers }, draft) {
   ctx.restore();
 }
 
-export default function PhotoCanvas({ loadPhoto, onSubmit, onCancel, moment = false }) {
+async function decodePhoto(source) {
+  const img = new Image();
+  await new Promise((resolve, reject) => {
+    img.onload = resolve;
+    img.onerror = reject;
+    img.src = source;
+  });
+  const scale = Math.min(1, 2048 / Math.max(img.naturalWidth, img.naturalHeight));
+  const base = document.createElement('canvas');
+  const w = base.width = Math.max(1, Math.round(img.naturalWidth * scale));
+  const h = base.height = Math.max(1, Math.round(img.naturalHeight * scale));
+  base.getContext('2d').drawImage(img, 0, 0, w, h);
+  return base;
+}
+
+export default function PhotoCanvas(props) {
+  const pages = useRef(new Map());
+  return <PhotoPage key={props.active ?? 0} {...props} pages={pages.current} />;
+}
+
+function PhotoPage({ loadPhoto, onSubmit, onCancel, moment = false, active = 0, indices = [0], pages, onBatch }) {
+  const saved = pages.get(active);
   const canvas = useRef(null);
   const image = useRef(null);
   const gesture = useRef(null);
   const [history, setHistory] = useState([]);
   const [mode, setMode] = useState('Preview');
   const [crop, setCrop] = useState(null);
-  const [color, setColor] = useState(colours[1]);
-  const [size, setSize] = useState(5);
-  const [caption, setCaption] = useState('');
+  const [color, setColor] = useState(saved?.color ?? colours[1]);
+  const [size, setSize] = useState(saved?.size ?? 5);
+  const [caption, setCaption] = useState(saved?.caption ?? '');
   const [draft, setDraft] = useState(null);
-  const [ink, setInk] = useState('color');
+  const [ink, setInk] = useState(saved?.ink ?? 'color');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const current = history[history.length - 1];
 
+  // Persist edit instructions per thumbnail without retaining full-size canvases.
+  useEffect(() => {
+    if (current || !saved?.history) pages.set(active, { history, caption, mode, crop, color, size, draft, ink });
+  }, [active, history, caption, mode, crop, color, size, draft, ink]);
+
   useEffect(() => {
     let alive = true;
     async function init() {
-      const img = new Image();
-      const source = await loadPhoto();
-      await new Promise((resolve, reject) => {
-        img.onload = resolve;
-        img.onerror = reject;
-        img.src = source;
-      });
+      const source = await loadPhoto(active);
       if (!alive) return;
-      const scale = Math.min(1, 2048 / Math.max(img.naturalWidth, img.naturalHeight));
-      const base = document.createElement('canvas');
-      const w = base.width = Math.max(1, Math.round(img.naturalWidth * scale));
-      const h = base.height = Math.max(1, Math.round(img.naturalHeight * scale));
-      base.getContext('2d').drawImage(img, 0, 0, w, h);
+      const base = await decodePhoto(source);
+      if (!alive) return;
       image.current = base;
-      setHistory([{ box: { x: 0, y: 0, w, h }, layers: [] }]);
+      setMode(saved?.mode ?? 'Preview');
+      setCrop(saved?.crop ?? null);
+      setDraft(saved?.draft ?? null);
+      setHistory(saved?.history || [{ box: { x: 0, y: 0, w:base.width, h:base.height }, layers: [] }]);
     }
-    init().catch(() => { if (alive) setError('Cannot edit this photo. You can send the original.'); });
-    return () => { alive = false; };
+    init().catch(() => { if (alive) setError('Cannot load this photo for editing.'); });
+    return () => { alive = false; image.current = null; };
   }, []);
 
   function withText() {
@@ -264,17 +285,40 @@ export default function PhotoCanvas({ loadPhoto, onSubmit, onCancel, moment = fa
     if (finish) gesture.current = null;
   }
 
+  async function exportPhoto(index) {
+    const page = index === active ? { history:current ? history : saved?.history, caption } : pages.get(index);
+    if (!page?.history || page.history.length < 2) return { result:null, caption:page?.caption ?? '' };
+    const base = index === active && image.current ? image.current : await decodePhoto(await loadPhoto(index));
+    const c = document.createElement('canvas');
+    try {
+      paint(c, base, page.history[page.history.length - 1]);
+      const result = { data:c.toDataURL('image/jpeg', 0.92), width:c.width, height:c.height };
+      return { result, caption:page.caption };
+    } finally {
+      c.width = 0;
+      if (index !== active) base.width = 0;
+    }
+  }
+
   async function send(saveOnly = false) {
     if (busy || gesture.current) return;
     setBusy(true);
     try {
-      let result = null;
-      if (history.length > 1) {
-        const c = canvas.current;
-        paint(c, image.current, current);
-        result = { data: c.toDataURL('image/jpeg',0.92), width: c.width, height: c.height };
+      if (!saveOnly && indices.length > 1) {
+        const unfinished = indices.find(i => pages.get(i)?.draft || pages.get(i)?.crop);
+        if (unfinished != null) {
+          setError('Finish the edit on photo ' + (indices.indexOf(unfinished)+1) + ' first.');
+          setBusy(false);
+          return;
+        }
+        if (!await onBatch('start', active)) throw new Error();
+        const failed = await submitPhotos(indices, exportPhoto, onSubmit);
+        await onBatch(failed == null ? 'complete' : 'failed', failed);
+        if (failed != null) setBusy(false);
+        return;
       }
-      const done = await onSubmit(result, caption.trim(), saveOnly);
+      const { result } = await exportPhoto(active);
+      const done = await onSubmit(result, caption.trim(), saveOnly, active);
       if (saveOnly) setBusy(false);
       else if (!done) throw new Error();
     } catch {
@@ -299,7 +343,7 @@ export default function PhotoCanvas({ loadPhoto, onSubmit, onCancel, moment = fa
     setDraft(next);
   }
 
-  return <div className="photoEdit">
+  return <div className="photoEdit" style={{pointerEvents:busy ? 'none' : 'auto'}}>
     <style>{`
       .photoEdit {position:fixed;inset:0;display:flex;flex-direction:column;background:#08090b;color:white;
         font:15px system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
@@ -335,7 +379,7 @@ export default function PhotoCanvas({ loadPhoto, onSubmit, onCancel, moment = fa
       .photoEdit .bg {font-size:17px;line-height:24px;width:24px;border-radius:5px;border:1px solid currentColor}
       .photoEdit .ink {line-height:23px;border-bottom:3px solid}
       .photoEdit .row .send {width:46px;height:46px}
-      .photoEdit .row .post {width:60px;border-radius:24px;font-size:15px}
+      .photoEdit .row .post {width:76px;border-radius:24px;font-size:15px}
       @media(max-height:420px) {.photoEdit header,.photoEdit .row {padding-block:3px}}
     `}</style>
     <header>
@@ -405,10 +449,10 @@ export default function PhotoCanvas({ loadPhoto, onSubmit, onCancel, moment = fa
       <Tool label="Save photo" icon="download" disabled={busy || (!current && !error)} onClick={() => send(true)} />
       <textarea key="caption" rows={caption.includes('\n') || caption.length > 25 ? 2 : 1} dir="auto"
         placeholder={moment ? 'Moment caption…' : 'Add a caption…'} aria-label="Photo caption" maxLength={moment ? 700 : 8000}
-        disabled={busy} value={caption} onFocus={() => setMode('Preview')}
+        disabled={busy || (!current && !error)} value={caption} onFocus={() => setMode('Preview')}
         onChange={e => setCaption(e.target.value)} />
-      <Tool label={moment ? 'Post moment' : current || !error ? 'Send' : 'Send original'} className={moment ? 'send post' : 'send'}
-        icon={busy || moment ? null : 'send'} disabled={busy || (!current && !error)} onClick={() => send()}>{busy ? '…' : 'Post'}</Tool>
+      <Tool label={moment ? 'Post moment' : current || !error ? 'Send' : 'Send original'} className={moment || indices.length > 1 ? 'send post' : 'send'}
+        icon={busy || moment || indices.length > 1 ? null : 'send'} disabled={busy || (!current && !error)} onClick={() => send()}>{busy ? '…' : indices.length > 1 ? (moment ? 'Post ' : 'Send ') + indices.length : 'Post'}</Tool>
     </div>}
   </div>;
 }

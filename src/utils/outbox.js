@@ -4,6 +4,7 @@ export function createOutbox({ userId, storage, api, uploadFile, isCurrent, repo
   const sentListeners = new Set();
   let items = [];
   let loading;
+  const photoUploads = new Map();
 
   function publish(next) {
     items = next;
@@ -47,13 +48,17 @@ export function createOutbox({ userId, storage, api, uploadFile, isCurrent, repo
     if (current) discard(current);
   }
 
-  async function send(item) {
+  async function send(item, previousPhoto) {
     if (!isCurrent() || !items.includes(item) || item.pending) return;
     const upload = item.file && !item.uploaded;
     item = replace(item, {
       pending: true, uploading: Boolean(upload), failed: false, waiting: false, status: 'pending',
     });
     try {
+      if (previousPhoto) {
+        await previousPhoto;
+        if (!isCurrent() || !items.includes(item)) return;
+      }
       if (upload) {
         const { file } = item;
         const { media, type } = await uploadFile('/media/upload', file, { duration: file.duration });
@@ -104,18 +109,31 @@ export function createOutbox({ userId, storage, api, uploadFile, isCurrent, repo
       return false;
     }
     publish([saved, ...items]);
-    send(saved);
+    schedule(saved);
     return true;
   }
 
+  function schedule(saved) {
+    if (saved.pending || !items.includes(saved)) return;
+    if (saved.file?.kind === 'image') {
+      // Preserve selection order without blocking the editor on network uploads.
+      const id = saved.conversation;
+      const upload = send(saved, photoUploads.get(id));
+      photoUploads.set(id, upload);
+      upload.finally(() => {
+        if (photoUploads.get(id) === upload) photoUploads.delete(id);
+      });
+    } else send(saved);
+  }
+
   return {
-    restore, enqueue, confirm, discard, retry: send,
+    restore, enqueue, confirm, discard, retry: schedule,
     async clear(conversationId) {
       await restore();
       await Promise.all(items.filter((m) => m.conversation === conversationId).map(discard));
     },
     reconnect() {
-      items.filter((m) => m.waiting).reverse().forEach(send);
+      items.filter((m) => m.waiting).reverse().forEach(schedule);
     },
     snapshot: () => items,
     subscribe(fn) {

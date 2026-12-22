@@ -36,7 +36,7 @@ import ReactionSheet from '../components/ReactionSheet';
 import ChatBackground from '../components/ChatBackground';
 import PhotoEditor from '../components/PhotoEditor';
 import { savePhoto } from '../utils/savePhoto';
-import { captureFromCamera, pickDocument, pickFromLibrary } from '../utils/pickers';
+import { captureFromCamera, pickDocument, pickPhotos, pickVideo } from '../utils/pickers';
 import { formatDayLabel, formatDuration, formatLastSeen, isSameDay, makeClientId, maxStatus, messagePreview } from '../utils/format';
 
 const PAGE_SIZE = 40;
@@ -355,7 +355,7 @@ export default function ChatScreen({ route, navigation }) {
 
   const [photo, setPhoto] = useState(null);
   const sendFile = useCallback((file) => {
-    if (file?.kind === 'image') {
+    if (Array.isArray(file) || file?.kind === 'image') {
       Keyboard.dismiss();
       setPhoto(file);
     } else if (file) return queueMessage('', file);
@@ -417,7 +417,8 @@ export default function ChatScreen({ route, navigation }) {
   // ---------- Attachments ----------
   const attachOptions = [
     { label: 'Document', icon: 'document-text', onPress: async () => sendFile(await pickDocument()) },
-    { label: 'Photos & videos', icon: 'images', onPress: async () => sendFile(await pickFromLibrary()) },
+    { label: 'Photos · up to 10', icon: 'images', onPress: async () => sendFile(await pickPhotos()) },
+    { label: 'Video', icon: 'videocam', onPress: async () => sendFile(await pickVideo()) },
     { label: 'Camera', icon: 'camera', onPress: async () => sendFile(await captureFromCamera()) },
   ];
 
