@@ -34,6 +34,7 @@ import EmojiPanel from '../components/EmojiPanel';
 import ActionSheet from '../components/ActionSheet';
 import ReactionSheet from '../components/ReactionSheet';
 import ChatBackground from '../components/ChatBackground';
+import PhotoEditor from '../components/PhotoEditor';
 import { captureFromCamera, pickDocument, pickFromLibrary } from '../utils/pickers';
 import { formatDayLabel, formatDuration, formatLastSeen, isSameDay, makeClientId, maxStatus, messagePreview } from '../utils/format';
 
@@ -351,8 +352,12 @@ export default function ChatScreen({ route, navigation }) {
     }
   };
 
-  const sendFile = useCallback((file, caption = '') => {
-    if (file) return queueMessage(caption, file);
+  const [photo, setPhoto] = useState(null);
+  const sendFile = useCallback((file) => {
+    if (file?.kind === 'image') {
+      Keyboard.dismiss();
+      setPhoto(file);
+    } else if (file) return queueMessage('', file);
   }, [queueMessage]);
 
   // Photo/video captured from the Camera tab
@@ -788,6 +793,7 @@ export default function ChatScreen({ route, navigation }) {
         ) : null}
       </KeyboardAvoidingView>
 
+      {photo && <PhotoEditor file={photo} onSend={queueMessage} onClose={() => setPhoto(null)} />}
       <ActionSheet visible={attachOpen} title="Share" options={attachOptions} onClose={() => setAttachOpen(false)} />
       <ReactionSheet
         visible={Boolean(actionMsg)}
