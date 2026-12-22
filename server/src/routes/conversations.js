@@ -131,6 +131,57 @@ router.get('/:id', async (req, res) => {
   await respondWith(conv, req, res);
 });
 
+// Resolve the pin separately for each member, including clear and join cutoffs.
+function visiblePin(conv, userId, id) {
+  return Message.findOne({
+    ...visibleFilter(conv, userId), _id: id, viewOnce: { $ne: true },
+    deletedForEveryone: { $ne: true }, type: { $ne: 'system' },
+  }).select('-replyTo').lean();
+}
+
+router.get('/:id/pin', async (req, res) => {
+  const conv = await loadConversation(req, res, 'pinnedMessage clearedAt');
+  if (!conv) return;
+  const pin = conv.pinnedMessage && await visiblePin(conv, req.user._id, conv.pinnedMessage);
+  res.json({ pin: pin ? serialize(pin) : null });
+});
+
+router.patch('/:id/pin', async (req, res) => {
+  const { messageId, pinned } = req.body || {};
+  if (typeof messageId !== 'string' || !mongoose.isValidObjectId(messageId) || typeof pinned !== 'boolean') {
+    return res.status(400).json({ message: 'Invalid pin request' });
+  }
+  const conv = await loadConversation(req, res, 'participants clearedAt isGroup onlyAdminsCanSend admins');
+  if (!conv) return;
+  const me = req.user._id;
+  const filter = { _id: conv._id, participants: me };
+  if (conv.isGroup) {
+    if (conv.onlyAdminsCanSend && !conv.admins.some(id => String(id) === String(me))) {
+      return res.status(403).json({ message: 'Only admins can change the pin in this group.' });
+    }
+    filter.$or = [{ onlyAdminsCanSend: { $ne: true } }, { admins: me }];
+  } else {
+    const other = conv.participants.find(id => String(id) !== String(me));
+    const peer = await User.findById(other).select('blocked isDeleted').lean();
+    if (!peer || peer.isDeleted || req.user.blocked?.some(id => String(id) === String(other))
+      || peer.blocked?.some(id => String(id) === String(me))) {
+      return res.status(403).json({ message: 'Cannot change the pin in this chat.' });
+    }
+  }
+  const message = await visiblePin(conv, me, messageId);
+  if (!message) return res.status(404).json({ message: 'Message unavailable' });
+  // A stale unpin must not remove a different member's newer pin.
+  if (!pinned) filter.pinnedMessage = message._id;
+  const updated = await Conversation.findOneAndUpdate(filter,
+    { $set: { pinnedMessage: pinned ? message._id : null } }, { new: true }).select('participants').lean();
+  if (!updated) return res.status(409).json({ message: 'Chat changed. Please try again.' });
+  const { emitToUser } = require('../realtime');
+  for (const id of updated.participants) {
+    emitToUser(id, 'conversation:pin', { conversationId: String(conv._id) });
+  }
+  res.json({ pin: pinned ? serialize(message) : null });
+});
+
 // GET /api/conversations/:id/messages?before=ISODate&limit=40
 router.get('/:id/messages', async (req, res) => {
   const conv = await loadConversation(req, res, 'clearedAt');
@@ -248,6 +299,10 @@ router.delete('/:id/messages', async (req, res) => {
   const now = new Date();
   conv.clearedAt.set(String(req.user._id), now);
   await conv.save();
+  if (conv.pinnedMessage) {
+    const { emitToUser } = require('../realtime');
+    emitToUser(req.user._id, 'conversation:pin', { conversationId: String(conv._id) });
+  }
   // Clearing also marks everything as read for me
   if (conv.isGroup) {
     await Message.updateMany(

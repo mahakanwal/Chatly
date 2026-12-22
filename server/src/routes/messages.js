@@ -32,7 +32,7 @@ router.delete('/:id', async (req, res) => {
   const msg = await Message.findById(req.params.id);
   const me = String(req.user._id);
   if (!msg) return res.status(404).json({ message: 'Message not found' });
-  const conv = await Conversation.findById(msg.conversation).select('participants isGroup');
+  const conv = await Conversation.findById(msg.conversation).select('participants isGroup pinnedMessage');
   const isMember = conv && conv.participants.some((p) => String(p) === me);
   if (!isMember || (!conv.isGroup && String(msg.sender) !== me && String(msg.recipient) !== me)) {
     return res.status(404).json({ message: 'Message not found' });
@@ -45,6 +45,9 @@ router.delete('/:id', async (req, res) => {
 
   if (scope === 'me') {
     await Message.updateOne({ _id: msg._id }, { $addToSet: { deletedFor: req.user._id } });
+    if (String(conv.pinnedMessage) === String(msg._id)) {
+      emitToUser(me, 'conversation:pin', { conversationId: String(conv._id) });
+    }
     return res.json({ ok: true });
   }
 
@@ -59,6 +62,7 @@ router.delete('/:id', async (req, res) => {
   msg.media = null;
   await msg.save();
 
+  await Conversation.updateOne({ _id: msg.conversation, pinnedMessage: msg._id }, { $unset: { pinnedMessage: 1 } });
   const payload = { conversationId: String(msg.conversation), messageId: String(msg._id) };
   conv.participants.forEach((p) => emitToUser(p, 'message:deleted', payload));
 

@@ -1,4 +1,5 @@
 import { systemType } from '../systemType';
+import { viewerParams } from '../utils/chatGallery';
 import React, { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Dimensions, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -260,7 +261,7 @@ export default function GroupInfoScreen({ route, navigation }) {
           {media.length ? (
             <View style={styles.grid}>
               {media.map((m) => (
-                <Pressable key={m._id} onPress={() => navigation.navigate('MediaViewer', { type: m.type, url: m.media?.url, viewOnce: !!m.viewOnce })} style={styles.tile}>
+                <Pressable key={m._id} onPress={() => navigation.navigate('MediaViewer', viewerParams(m, media, conversationId))} style={styles.tile}>
                   <Image
                     source={{ uri: m.type === 'video' ? m.media?.thumbnail : m.media?.url }}
                     style={StyleSheet.absoluteFill}

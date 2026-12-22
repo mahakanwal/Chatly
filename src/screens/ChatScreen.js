@@ -1,4 +1,5 @@
 import { useMoments } from '../context/MomentsContext';
+import usePinnedMessage from '../hooks/usePinnedMessage';
 import { systemType } from '../systemType';
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
@@ -10,6 +11,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -35,6 +37,7 @@ import ActionSheet from '../components/ActionSheet';
 import ReactionSheet from '../components/ReactionSheet';
 import ChatBackground from '../components/ChatBackground';
 import PhotoEditor from '../components/PhotoEditor';
+import { viewerParams } from '../utils/chatGallery';
 import { savePhoto } from '../utils/savePhoto';
 import { captureFromCamera, pickDocument, pickPhotos, pickVideo } from '../utils/pickers';
 import { formatDayLabel, formatDuration, formatLastSeen, isSameDay, makeClientId, maxStatus, messagePreview } from '../utils/format';
@@ -112,6 +115,9 @@ export default function ChatScreen({ route, navigation }) {
   const peer = conversation?.peer;
   const isAI = Boolean(conversation?.isAI);
   const isGroup = Boolean(conversation?.isGroup);
+  const { pin, expanded, setExpanded, changePin, forgetPin } = usePinnedMessage(removed ? null : conversationId);
+  const canPin = !!conversationId && !removed && !conversation?.blockedByMe && !peer?.isDeleted &&
+    (!isGroup || !conversation?.group?.onlyAdminsCanSend || !!conversation?.isAdmin);
 
   // Group members by id -> name (for sender names, replies and "typing")
   const memberMap = useMemo(() => {
@@ -283,6 +289,7 @@ export default function ChatScreen({ route, navigation }) {
 
   useSocketEvent('message:deleted', ({ conversationId: cid, messageId }) => {
     if (String(cid) !== String(conversationId)) return;
+    forgetPin(messageId);
     setMessages((prev) =>
       prev.map((m) => (String(m._id) === String(messageId) ? { ...m, deleted: true, text: '', media: null, replyTo: null, type: 'text' } : m))
     );
@@ -430,6 +437,7 @@ export default function ChatScreen({ route, navigation }) {
     }
     try {
       await api(`/messages/${m._id}?scope=${scope}`, { method: 'DELETE' });
+      forgetPin(m._id);
       if (scope === 'me') setMessages((prev) => prev.filter((x) => String(x._id) !== String(m._id)));
       else setMessages((prev) => prev.map((x) => (String(x._id) === String(m._id) ? { ...x, deleted: true, text: '', media: null, type: 'text' } : x)));
     } catch (err) {
@@ -468,6 +476,14 @@ export default function ChatScreen({ route, navigation }) {
         },
       });
     }
+    if (canPin && !m.deleted && !m.viewOnce && !m.pending && !m.failed && m.type !== 'system') {
+      const pinned = pin?._id === m._id;
+      opts.push({
+        label: pinned ? 'Unpin message' : pin ? 'Replace pinned message' : 'Pin message',
+        icon: pinned ? 'pin-outline' : 'pin',
+        onPress: () => changePin(m._id, !pinned),
+      });
+    }
     if (!m.deleted && m.text) opts.push({ label: 'Copy', icon: 'copy', onPress: () => Clipboard.setStringAsync(m.text) });
     if (m.type === 'image' && m.media?.url && !m.viewOnce && !m.deleted) {
       opts.push({ label: 'Save photo', icon: 'download-outline', onPress: () => savePhoto(m.media.url) });
@@ -493,11 +509,11 @@ export default function ChatScreen({ route, navigation }) {
     }
     return opts;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [actionMsg, user._id, isAI]);
+  }, [actionMsg, user._id, isAI, canPin, pin, changePin, forgetPin]);
 
   const openMedia = useCallback(
-    (m) => navigation.navigate('MediaViewer', { type: m.type, url: m.media?.url, name: m.media?.name, viewOnce: !!m.viewOnce }),
-    [navigation]
+    (m) => navigation.navigate('MediaViewer', viewerParams(m, historyRef.current, conversationId)),
+    [navigation, conversationId]
   );
   const onLongPress = useCallback((m) => {
     Keyboard.dismiss();
@@ -622,6 +638,28 @@ export default function ChatScreen({ route, navigation }) {
       </View>
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        {pin && !removed && (
+          <View style={styles.pinPanel}>
+            <View style={styles.pinRow}>
+              <Pressable style={styles.pinSummary} onPress={() => setExpanded(!expanded)}
+                accessibilityRole="button" accessibilityState={{expanded}}>
+                <Ionicons name="pin" size={20} color={colors.accent} />
+                <View style={{ flex:1 }}>
+                  <Text numberOfLines={1} style={styles.pinTitle}>Pinned message · {nameOf(pin.sender)}</Text>
+                  <Text numberOfLines={1} style={styles.pinPreview}>{messagePreview(pin)}</Text>
+                </View>
+                <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textSecondary} />
+              </Pressable>
+              {canPin && <Pressable accessibilityRole="button" accessibilityLabel="Unpin message"
+                onPress={() => changePin(pin._id, false)} style={{padding:12}}>
+                <Ionicons name="close" size={19} color={colors.textSecondary} />
+              </Pressable>}
+            </View>
+            {expanded && <ScrollView style={{maxHeight:200}} keyboardShouldPersistTaps="handled">
+              {renderItem({item:{kind:'msg', m:history.find(m => m._id === pin._id) || pin, showName:false}})}
+            </ScrollView>}
+          </View>
+        )}
         {/* Messages */}
         <View style={{ flex: 1, backgroundColor: colors.chatBg }}>
           <ChatBackground />
@@ -814,6 +852,11 @@ export default function ChatScreen({ route, navigation }) {
 
 const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
+  pinPanel: { backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.divider },
+  pinRow: { flexDirection:'row', alignItems:'center', paddingHorizontal:8 },
+  pinSummary: { flex:1, flexDirection:'row', alignItems:'center', gap:10, padding:10 },
+  pinTitle: { fontSize:12, color:colors.accent, ...systemType.bold },
+  pinPreview: { fontSize:14, color:colors.text, marginTop:2 },
   header: {
     backgroundColor: colors.bg,
     flexDirection: 'row',

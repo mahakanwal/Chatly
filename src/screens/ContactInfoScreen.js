@@ -1,4 +1,5 @@
 import { systemType } from '../systemType';
+import { viewerParams } from '../utils/chatGallery';
 import React, { useEffect, useState } from 'react';
 import { Alert, Dimensions, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -118,7 +119,7 @@ export default function ContactInfoScreen({ route, navigation }) {
               {media.map((m) => (
                 <Pressable
                   key={m._id}
-                  onPress={() => navigation.navigate('MediaViewer', { type: m.type, url: m.media?.url, viewOnce: !!m.viewOnce })}
+                  onPress={() => navigation.navigate('MediaViewer', viewerParams(m, media, conversationId))}
                   style={styles.tile}
                 >
                   <Image
