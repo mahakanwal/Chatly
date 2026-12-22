@@ -6,6 +6,37 @@ const colours = ['#ff514b', '#ffe349', '#48e5a2', '#50bcff', '#b47bff', '#ffffff
 const stickers = ['❤️','😂','😍','🔥','👍','✨','😎','🙈','🎉','🥰','✅','❌','⭐','👀','👉','💯','😢','🤍','🌹','🤫'];
 const clamp = (x, min, max) => Math.max(min, Math.min(max, x));
 
+const paths = {
+  close: 'M6 6l12 12M18 6L6 18',
+  check: 'M4 12l5 5L20 6',
+  undo: 'M9 4L3 10l6 6M4 10h10a7 7 0 0 1 7 7v2',
+  crop: 'M6 3v13a2 2 0 0 0 2 2h13M3 6h13a2 2 0 0 1 2 2v13',
+  pen: 'M4 16L16 4a2.8 2.8 0 0 1 4 4L8 20l-5 1zM14 6l4 4M4 16l4 4',
+  sticker: 'M4 8a5 5 0 0 1 5-5h6a6 6 0 0 1 6 6v5l-7 7H9a5 5 0 0 1-5-5zM14 21v-4a3 3 0 0 1 3-3h4M9 9v.5M15 9v.5M8.5 13q1.8 2 4 1',
+  send: 'M3 4l18 8-18 8 3-8zM6 12h9',
+  trash: 'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7',
+};
+
+function Tool({ label, icon, children, ...props }) {
+  return <button aria-label={label} title={label} {...props}>
+    {icon ? <svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+      <path d={paths[icon]} />
+    </svg> : children}
+  </button>;
+}
+
+function Palette({ value, onPick, transparent }) {
+  return <div className="palette">
+    {(transparent ? ['', ...colours] : colours).map(c =>
+      <button key={c} aria-label={c || 'Transparent'} aria-pressed={value === c}
+        onClick={() => onPick(c)}>
+        <span style={{background: c || 'linear-gradient(135deg,transparent 45%,#ff514b 46% 54%,transparent 55%)'}} />
+      </button>)}
+  </div>;
+}
+
+
 function textLayer(ctx, box, draft) {
   const { x, y, w, h } = box;
   const lines = draft.text.trim().split('\n');
@@ -13,9 +44,12 @@ function textLayer(ctx, box, draft) {
   ctx.font = 'bold 100px sans-serif';
   const width = Math.max(1, ...lines.map(line => ctx.measureText(line).width)) / 100;
   ctx.restore();
-  const size = Math.min(Math.min(w,h) * draft.scale / 100, w * 0.92 / width, h * 0.75 / lines.length);
-  return { lines, size, color: draft.color, x: x+w/2, y: y+h/2,
-    halfWidth: width * size / 2, halfHeight: lines.length * size * 0.62 };
+  const size = Math.min(Math.min(w,h) * draft.scale / 100, w * 0.96 / (width + 0.54), h * 0.72 / lines.length);
+  const halfWidth = (width / 2 + 0.27) * size;
+  const halfHeight = (lines.length * 0.62 + 0.05) * size;
+  return { lines, size, color: draft.color, background: draft.background, scale: draft.scale,
+    x: clamp(draft.x ?? x+w/2, x+halfWidth, x+w-halfWidth),
+    y: clamp(draft.y ?? y+h/2, y+halfHeight, y+h-halfHeight), halfWidth, halfHeight };
 }
 
 function paint(canvas, image, { box, layers }, draft) {
@@ -36,13 +70,23 @@ function paint(canvas, image, { box, layers }, draft) {
       ctx.font = 'bold ' + item.size + 'px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
+      if (item.background) {
+        const left = item.x - item.halfWidth, top = item.y - item.halfHeight;
+        ctx.fillStyle = item.background;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(left, top, item.halfWidth*2, item.halfHeight*2, item.size*0.2);
+        else ctx.rect(left, top, item.halfWidth*2, item.halfHeight*2);
+        ctx.fill();
+      }
       ctx.fillStyle = item.color;
       ctx.lineJoin = 'round';
       ctx.lineWidth = item.size * 0.09;
       ctx.strokeStyle = item.color === '#15161c' ? '#ffffffdd' : '#000b';
       item.lines.forEach((line, index) => {
         const top = item.y + (index - (item.lines.length - 1) / 2) * item.size * 1.24;
-        ctx.strokeText(line, item.x, top);
+        if (!item.background || (item.color !== '#15161c' && item.background !== '#15161c')) {
+          ctx.strokeText(line, item.x, top);
+        }
         ctx.fillText(line, item.x, top);
       });
       ctx.restore();
@@ -95,6 +139,7 @@ export default function PhotoCanvas({ loadPhoto, onSubmit, onCancel }) {
   const [size, setSize] = useState(5);
   const [caption, setCaption] = useState('');
   const [draft, setDraft] = useState(null);
+  const [ink, setInk] = useState('color');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const current = history[history.length - 1];
@@ -125,7 +170,9 @@ export default function PhotoCanvas({ loadPhoto, onSubmit, onCancel }) {
   function withText() {
     if (!draft?.text.trim()) return current;
     const layer = textLayer(canvas.current.getContext('2d'), current.box, draft);
-    return { ...current, layers: [...current.layers, layer] };
+    const layers = current.layers.slice();
+    layers[draft.index ?? layers.length] = layer;
+    return { ...current, layers };
   }
 
   useEffect(() => {
@@ -170,6 +217,7 @@ export default function PhotoCanvas({ loadPhoto, onSubmit, onCancel }) {
         const hitText = item.lines && Math.abs(item.x-p.x) <= Math.max(item.halfWidth, w*0.05)
           && Math.abs(item.y-p.y) <= Math.max(item.halfHeight, h*0.05);
         if (hitText || (item.emoji && Math.hypot(item.x-p.x,item.y-p.y) < item.size*0.72)) {
+          g.index = i;
           g.layer = g.layers.splice(i,1)[0];
           break;
         }
@@ -195,6 +243,13 @@ export default function PhotoCanvas({ loadPhoto, onSubmit, onCancel }) {
       if (g.pen) g.pen.points.push(p);
       if (g.layer) {
         const { x, y, w, h } = current.box;
+        if (finish && g.layer.lines && Math.hypot((p.x-g.start.x)/w, (p.y-g.start.y)/h) < 0.012) {
+          gesture.current = null;
+          setMode('Preview');
+          setInk('color');
+          setDraft({ ...g.layer, index:g.index, text:g.layer.lines.join('\n') });
+          return;
+        }
         const dx = Math.min(g.layer.halfWidth || 0, w/2);
         const dy = Math.min(g.layer.halfHeight || 0, h/2);
         layers.push({ ...g.layer,
@@ -225,42 +280,112 @@ export default function PhotoCanvas({ loadPhoto, onSubmit, onCancel }) {
     }
   }
 
+  const exitTool = () => {
+    setMode('Preview');
+    setCrop(null);
+    setDraft(null);
+  };
+
+  function chooseColour(c) {
+    const next = { ...draft, [ink]: c };
+    // Keep matching foreground and background choices legible.
+    if (next.color === next.background) {
+      next[ink === 'color' ? 'background' : 'color'] =
+        ['#15161c','#b47bff','#ff514b'].includes(c) ? '#ffffff' : '#15161c';
+    }
+    setDraft(next);
+  }
+
   return <div className="photoEdit">
     <style>{`
-      .photoEdit {position:fixed;inset:0;display:flex;flex-direction:column;background:#101116;color:white;
+      .photoEdit {position:fixed;inset:0;display:flex;flex-direction:column;background:#08090b;color:white;
         font:15px system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
-      .photoEdit header,.photoEdit nav,.photoEdit aside {display:flex;align-items:center;gap:8px;padding:8px 12px}
-      .photoEdit header {justify-content:space-between}
-      .photoEdit button {background:#26272e;color:white;border:0;border-radius:24px;min-height:42px;min-width:42px;
-        padding:0 10px;font:600 14px system-ui;cursor:pointer}
-      .photoEdit button:disabled {opacity:.4}
-      .photoEdit .send {background:#ee463c;padding:0 20px}
-      .photoEdit [aria-pressed=true] {background:#fff;color:#18191e}
-      .photoEdit main {flex:1;min-height:0;display:grid;place-items:center;grid-template:100% / 100%;background:#07080a}
+      .photoEdit header,.photoEdit .row,.photoEdit .palette,.photoEdit .scale {
+        display:flex;align-items:center;justify-content:space-between;gap:4px;padding:8px 12px}
+      .photoEdit header {background:linear-gradient(#191a20,#101115);padding:10px 2.5%}
+      .photoEdit button {display:grid;place-items:center;flex:none;border:0;cursor:pointer;
+        width:clamp(36px,12.8vw,46px);height:clamp(40px,12.8vw,46px);padding:0;
+        background:#292a31;color:#fff;border-radius:50%;font:600 20px system-ui;-webkit-tap-highlight-color:transparent}
+      .photoEdit button:disabled {opacity:.36}
+      .photoEdit button:active {transform:scale(.94)}
+      .photoEdit .send {background:#f34a40;color:white}
+      .photoEdit button[aria-pressed=true] {background:#fff;color:#16171c}
+      .photoEdit main {flex:1;min-height:0;display:grid;place-items:center;grid-template:100% / 100%}
       .photoEdit canvas {max-width:100%;max-height:100%;touch-action:none}
-      .photoEdit aside {justify-content:center;flex-wrap:wrap;gap:6px}
-      .photoEdit .swatch {min-width:28px;min-height:28px;border:1px solid #ffffff55}
-      .photoEdit .swatch[aria-pressed=true] {outline:2px solid white;outline-offset:2px}
-      .photoEdit .tray {display:flex;overflow-x:auto;gap:5px;touch-action:pan-x;padding:5px 12px}
-      .photoEdit .tray button {font-size:25px;padding:0 5px}
-      .photoEdit nav {justify-content:center;padding:8px 4px 15px;gap:5px;flex-wrap:wrap}
-      .photoEdit .row {display:flex;align-items:center;gap:8px;padding:4px 12px 10px}
-      .photoEdit textarea {flex:1;min-width:0;resize:none;background:#26272e;color:white;
-        border:1px solid #41414a;border-radius:20px;user-select:text;-webkit-user-select:text;
-        padding:10px 14px;font:16px/22px system-ui;touch-action:pan-y}
+      .photoEdit aside,.photoEdit .tray {background:#101115;border-radius:0 0 20px 20px}
+      .photoEdit .palette {padding:0 3%;gap:0}
+      .photoEdit .palette button {background:none;flex:1;max-width:44px;min-width:0;height:40px}
+      .photoEdit .palette span {box-sizing:border-box;border:1px solid #ffffff55;width:26px;height:26px;border-radius:50%}
+      .photoEdit .palette [aria-pressed=true] span {outline:2px solid white;outline-offset:2px}
+      .photoEdit .tray {display:flex;overflow-x:auto;gap:5px;touch-action:pan-x;padding:4px 12px 10px;scrollbar-width:none}
+      .photoEdit .tray::-webkit-scrollbar {display:none}
+      .photoEdit .tray button {font-size:25px;background:transparent}
+      .photoEdit .row {gap:10px;padding:9px 12px 12px}
+      .photoEdit textarea {flex:1;min-width:0;resize:none;background:#24252c;color:white;
+        border:1px solid #383940;border-radius:24px;user-select:text;-webkit-user-select:text;
+        padding:11px 16px;font:16px/22px system-ui;touch-action:pan-y}
       .photoEdit textarea:focus {outline:1px solid #ff756c}
       .photoEdit textarea::placeholder {color:#b4b5bf}
-      .photoEdit nav.tools {padding-bottom:6px}
-      .photoEdit .scale {display:flex;align-items:center;justify-content:center;gap:10px;width:100%}
-      .photoEdit input {accent-color:#ff514b}
-      .photoEdit small {display:block;text-align:center;color:#cccdd5;padding:8px 4px}
+      .photoEdit .scale {gap:14px;padding:4px 22px 10px}
+      .photoEdit input {accent-color:#ff514b;flex:1;height:26px;min-width:0}
+      .photoEdit small {display:block;text-align:center;color:#cccdd5;padding:8px}
+      .photoEdit .bg {font-size:17px;line-height:24px;width:24px;border-radius:5px;border:1px solid currentColor}
+      .photoEdit .ink {line-height:23px;border-bottom:3px solid}
+      .photoEdit .row .send {width:46px;height:46px}
+      @media(max-height:420px) {.photoEdit header,.photoEdit .row {padding-block:3px}}
     `}</style>
     <header>
-      <button disabled={busy} onClick={() => onCancel()}>Cancel</button>
-      <strong>Edit photo</strong>
-      <button disabled={busy || !!crop || !!draft || history.length < 2}
-        onClick={() => setHistory(history.slice(0,-1))}>Undo</button>
+      {draft || crop ? <>
+        <Tool label={draft ? 'Cancel text' : 'Cancel crop'} icon="close" onClick={exitTool} />
+        {draft && <>
+          <Tool label="Text colour" aria-pressed={ink === 'color'} onClick={() => setInk('color')}>
+            <span className="ink" style={{borderColor:draft.color, boxShadow:'0 1px #999'}}>A</span>
+          </Tool>
+          <Tool label="Text background" aria-pressed={ink === 'background'} onClick={() => setInk('background')}>
+            <span className="bg" style={{background:draft.background || '#34353c',color:draft.background ? draft.color : 'white'}}>A</span>
+          </Tool>
+          {draft.index != null && <Tool label="Delete text" icon="trash" onClick={() => {
+            commit({ ...current, layers: current.layers.filter((_,i) => i !== draft.index) });
+            exitTool();
+          }} />}
+        </>}
+        {crop && <small>Drag the corners to crop</small>}
+        <Tool label={draft ? 'Add text' : 'Apply crop'} icon="check" className="send"
+          disabled={!!draft && !draft.text.trim()} onClick={() => {
+            commit(draft ? withText() : { ...current, box:crop });
+            exitTool();
+          }} />
+      </> : <>
+        <Tool label="Cancel" icon="close" disabled={busy} onClick={() => onCancel()} />
+        {current && <>
+          <Tool label="Crop" icon="crop" onClick={() => { exitTool(); setCrop(current.box); }} />
+          <Tool label="Stickers" icon="sticker" aria-pressed={mode === 'Stickers'}
+            onClick={() => setMode(mode === 'Stickers' ? 'Preview' : 'Stickers')} />
+          <Tool label="Text" onClick={() => {
+            exitTool();
+            setInk('color');
+            setDraft({ text:'', color:'#ffffff', background:'#15161c', scale:10 });
+          }}>Aa</Tool>
+          <Tool label="Marker" icon="pen" aria-pressed={mode === 'Marker'}
+            onClick={() => setMode(mode === 'Marker' ? 'Preview' : 'Marker')} />
+          <Tool label="Undo" icon="undo" disabled={busy || history.length < 2}
+            onClick={() => setHistory(history.slice(0,-1))} />
+        </>}
+      </>}
     </header>
+    {(draft || mode === 'Marker') && <aside>
+      <Palette value={draft ? draft[ink] : color} onPick={draft ? chooseColour : setColor}
+        transparent={draft && ink === 'background'} />
+      <label className="scale">
+        <span style={{fontSize:13}}>{draft ? 'A' : '●'}</span>
+        <input type="range" aria-label={draft ? 'Text size' : 'Stroke width'}
+          min={draft ? 4 : 1} max={draft ? 24 : 10} value={draft ? draft.scale : size}
+          onChange={e => draft ? setDraft({ ...draft, scale:Number(e.target.value) }) : setSize(Number(e.target.value))} />
+        <span style={{fontSize:22}}>{draft ? 'A' : '●'}</span>
+      </label>
+    </aside>}
+    {mode === 'Stickers' && <div className="tray">{stickers.map(icon =>
+      <button key={icon} onClick={() => { addSticker(icon); exitTool(); }}>{icon}</button>)}</div>}
     <main>
       {!current && !error && <span>Loading photo…</span>}
       <canvas ref={canvas} style={{ display: current ? 'block' : 'none' }}
@@ -268,70 +393,17 @@ export default function PhotoCanvas({ loadPhoto, onSubmit, onCancel }) {
         onPointerCancel={() => { gesture.current = null; paint(canvas.current,image.current,current,crop); }} />
     </main>
     {error && <small role="alert">{error}</small>}
-    {draft ? <>
-      <aside>
-        {colours.map(c => <button className="swatch" key={c} aria-label={c} aria-pressed={draft.color === c}
-          style={{ background:c }} onClick={() => setDraft({ ...draft, color:c })} />)}
-        <label className="scale">Size
-          <input aria-label="Text size" type="range" min="4" max="24" value={draft.scale}
-            onChange={e => setDraft({ ...draft, scale:Number(e.target.value) })} />
-        </label>
-      </aside>
-      <div className="row">
-        <textarea autoFocus rows={2} maxLength={200} dir="auto" placeholder="Text on photo"
-          aria-label="Text on photo" value={draft.text}
-          onChange={e => setDraft({ ...draft, text:e.target.value })} />
-      </div>
-      <nav>
-        <button onClick={() => setDraft(null)}>Cancel text</button>
-        <button className="send" disabled={!draft.text.trim()} onClick={() => {
-          commit(withText());
-          setDraft(null);
-        }}>Add text</button>
-      </nav>
-    </> : crop ? <>
-      <small>Drag the corners to crop</small>
-      <nav>
-        <button onClick={() => setCrop(null)}>Cancel crop</button>
-        <button className="send" onClick={() => {
-          commit({ ...current, box: crop });
-          setCrop(null);
-          setMode('Preview');
-        }}>Apply crop</button>
-      </nav>
-    </> : <>
-      {mode === 'Marker' && <aside>
-        {colours.map(c => <button className="swatch" key={c} aria-label={c} aria-pressed={color === c}
-          style={{ background:c }} onClick={() => setColor(c)} />)}
-        <label style={{ width:'100%', textAlign:'center', marginTop:8 }}>
-          {size >= 4 ? 'Highlight' : 'Pen'} <input aria-label="Stroke width" type="range" min="1" max="10"
-            value={size} onChange={e => setSize(Number(e.target.value))} />
-        </label>
-      </aside>}
-      {mode === 'Stickers' && <>
-        <small>Tap to add, then drag on the photo</small>
-        <div className="tray">{stickers.map(icon =>
-          <button key={icon} onClick={() => addSticker(icon)}>{icon}</button>)}</div>
-      </>}
-      {mode === 'Preview' && current?.layers.some(item => item.lines) && <small>Drag text to move it</small>}
-      {current && <nav className="tools">
-          <button onClick={() => setCrop(current.box)}>Crop</button>
-          <button onClick={() => {
-            setMode('Preview');
-            setDraft({ text:'', color:'#ffffff', scale:10 });
-          }}>Text</button>
-          {['Marker','Stickers'].map(tool => <button key={tool} aria-pressed={mode === tool}
-            onClick={() => setMode(mode === tool ? 'Preview' : tool)}>{tool}</button>)}
-      </nav>}
-      <div className="row">
-        <textarea rows={caption.includes('\n') || caption.length > 25 ? 2 : 1} dir="auto"
-          placeholder="Add a caption…" aria-label="Photo caption" maxLength={8000}
-          disabled={busy} value={caption} onFocus={() => setMode('Preview')}
-          onChange={e => setCaption(e.target.value)} />
-        <button className="send" disabled={busy || (!current && !error)} onClick={send}>
-          {busy ? 'Sending…' : current || !error ? 'Send' : 'Send original'}
-        </button>
-      </div>
-    </>}
+    {draft ? <div className="row">
+      <textarea key="text" autoFocus rows={draft.text.includes('\n') ? 2 : 1} maxLength={200} dir="auto"
+        placeholder="Text on photo" aria-label="Text on photo" value={draft.text}
+        onChange={e => setDraft({ ...draft, text:e.target.value })} />
+    </div> : !crop && <div className="row">
+      <textarea key="caption" rows={caption.includes('\n') || caption.length > 25 ? 2 : 1} dir="auto"
+        placeholder="Add a caption…" aria-label="Photo caption" maxLength={8000}
+        disabled={busy} value={caption} onFocus={() => setMode('Preview')}
+        onChange={e => setCaption(e.target.value)} />
+      <Tool label={current || !error ? 'Send' : 'Send original'} className="send"
+        icon={busy ? null : 'send'} disabled={busy || (!current && !error)} onClick={send}>…</Tool>
+    </div>}
   </div>;
 }
