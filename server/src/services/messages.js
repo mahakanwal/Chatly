@@ -145,7 +145,7 @@ async function createAndDispatch({ conversation, sender, recipient, type = 'text
   if (!recipient.isBot) emitToUser(recipient._id, 'message:new', payload);
 
   if (!recipient.isBot && !recipientOnline) {
-    const fresh = await User.findById(recipient._id).select('pushTokens notifyMessages').lean();
+    const fresh = await User.findById(recipient._id).select('pushTokens notifyMessages mutedChats +chatTones').lean();
     if (fresh && fresh.notifyMessages !== false) {
       sendPush(fresh, {
         title: sender.name || sender.phone,
@@ -196,7 +196,7 @@ async function createGroupMessage({ conversation, sender, type = 'text', text = 
     const online = new Set(onlineOthers);
     const offline = others.filter((id) => !online.has(id));
     if (offline.length) {
-      const users = await User.find({ _id: { $in: offline } }).select('pushTokens notifyGroups').lean();
+      const users = await User.find({ _id: { $in: offline } }).select('pushTokens notifyGroups mutedChats +chatTones').lean();
       users.forEach((u) => {
         if (u.notifyGroups === false) return;
         sendPush(u, {

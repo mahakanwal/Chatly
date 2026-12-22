@@ -64,6 +64,8 @@ function ChatListItem({ conversation, myId, isTyping, onPress, onLongPress }) {
           <Text style={styles.name} numberOfLines={1}>
             {peer.name || peer.phone}
           </Text>
+          {conversation.pinned && <Ionicons accessibilityLabel="Pinned" name="pin" color={colors.textSecondary} size={15} style={{ marginRight: 5 }} />}
+          {conversation.muted && <Ionicons accessibilityLabel="Muted" name="notifications-off-outline" color={colors.textMuted} size={15} style={{ marginRight: 5 }} />}
           {conversation.isFavourite ? <Ionicons name="star" size={13} color={colors.accent} style={{ marginLeft: 4 }} /> : null}
           <Text style={[styles.time, hasUnread && { color: colors.accent }]}>{formatListTime(time)}</Text>
         </View>

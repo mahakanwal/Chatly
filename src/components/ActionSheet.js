@@ -1,6 +1,6 @@
 import { systemType } from '../systemType';
 import React from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { radius } from '../theme';
@@ -19,25 +19,27 @@ export default function ActionSheet({ visible, title, options = [], onClose }) {
         <Pressable style={[styles.sheet, { paddingBottom: insets.bottom + 12 }]} onPress={() => {}}>
           <View style={styles.handle} />
           {title ? <Text style={styles.title}>{title}</Text> : null}
-          {options.map((opt) => (
-            <Pressable
-              key={opt.label}
-              onPress={() => {
-                onClose();
-                // Let the modal close before opening pickers / alerts
-                setTimeout(opt.onPress, 250);
-              }}
-              style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.raisedHigh }]}
-              accessibilityRole="button"
-            >
-              {opt.icon ? (
-                <View style={[styles.iconWrap, opt.destructive && { backgroundColor: 'rgba(255,90,82,0.12)' }]}>
-                  <Ionicons name={opt.icon} size={20} color={opt.destructive ? colors.danger : colors.accent} />
-                </View>
-              ) : null}
-              <Text style={[styles.label, opt.destructive && { color: colors.danger }]}>{opt.label}</Text>
-            </Pressable>
-          ))}
+          <ScrollView bounces={false} keyboardShouldPersistTaps="handled">
+            {options.map((opt) => (
+              <Pressable
+                key={opt.label}
+                onPress={() => {
+                  onClose();
+                  // Let the modal close before opening pickers / alerts
+                  setTimeout(opt.onPress, 250);
+                }}
+                style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.raisedHigh }]}
+                accessibilityRole="button"
+              >
+                {opt.icon ? (
+                  <View style={[styles.iconWrap, opt.destructive && { backgroundColor: 'rgba(255,90,82,0.12)' }]}>
+                    <Ionicons name={opt.icon} size={20} color={opt.destructive ? colors.danger : colors.accent} />
+                  </View>
+                ) : null}
+                <Text style={[styles.label, opt.destructive && { color: colors.danger }]}>{opt.label}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
         </Pressable>
       </Pressable>
     </Modal>
@@ -51,6 +53,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     justifyContent: 'flex-end',
   },
   sheet: {
+    maxHeight: '90%',
     backgroundColor: colors.surface,
     borderTopLeftRadius: radius.lg,
     borderTopRightRadius: radius.lg,
@@ -91,6 +94,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     marginRight: 14,
   },
   label: {
+    flexShrink: 1,
     color: colors.text,
     fontSize: 16,
     ...systemType.medium,

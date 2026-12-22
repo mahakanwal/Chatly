@@ -83,6 +83,34 @@ router.post('/', async (req, res) => {
   await respondWith(conv, req, res);
 });
 
+// A single idempotent preference change, scoped to the authenticated participant.
+router.patch('/:id/preferences', async (req, res) => {
+  const conv = await loadConversation(req, res, '_id');
+  if (!conv) return;
+  const { setting, enabled, token } = req.body || {};
+  const fields = { archived: 'archivedChats', pinned: 'pinnedChats', muted: 'mutedChats', tone: 'chatTones' };
+  if (typeof setting !== 'string' || !Object.hasOwn(fields, setting) || typeof enabled !== 'boolean') {
+    return res.status(400).json({ message: 'Invalid chat preference' });
+  }
+  const filter = { _id: req.user._id };
+  let value = conv._id;
+  if (setting === 'tone') {
+    if (typeof token !== 'string' || !token || !req.user.pushTokens.includes(token)) {
+      return res.status(400).json({ message: 'Enable notifications on this device first.' });
+    }
+    filter.pushTokens = token;
+    value = { conversation: conv._id, token };
+  }
+  const change = { [fields[setting]]: value };
+  const result = await User.updateOne(filter, enabled ? { $addToSet: change } : { $pull: change });
+  if (!result.matchedCount) return res.status(409).json({ message: 'Device changed. Please try again.' });
+  if (setting !== 'tone') {
+    const { emitToUser } = require('../realtime');
+    emitToUser(req.user._id, 'conversation:preference', { conversationId: String(conv._id), setting, enabled });
+  }
+  res.json({ ok: true });
+});
+
 // POST /api/conversations/:id/favourite -> star / unstar this chat (Favourites filter)
 router.post('/:id/favourite', async (req, res) => {
   const conv = await loadConversation(req, res);

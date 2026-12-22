@@ -1,6 +1,6 @@
 import { systemType } from '../systemType';
 import React, { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -14,14 +14,8 @@ import ChatListItem from '../components/ChatListItem';
 import ActionSheet from '../components/ActionSheet';
 import { maxStatus } from '../utils/format';
 
-function sortConversations(list) {
-  return [...list].sort((a, b) => {
-    if (a.isAI !== b.isAI) return a.isAI ? -1 : 1;
-    const ta = a.lastMessage ? new Date(a.lastMessage.createdAt).getTime() : 0;
-    const tb = b.lastMessage ? new Date(b.lastMessage.createdAt).getTime() : 0;
-    return tb - ta;
-  });
-}
+import { sortConversations, filterChats } from '../utils/chatPreferences';
+import { configureChatTone, supportsChatTone, messageTray } from '../utils/notifications';
 
 export default function ChatsScreen({ navigation }) {
   const { colors, raised, styles } = useStyles();
@@ -50,8 +44,16 @@ export default function ChatsScreen({ navigation }) {
     }, 400);
     return () => { active = false; clearTimeout(timer); };
   }, [email, byEmail]);
-  const [filter, setFilter] = useState('all'); // all | unread | favourites | groups
-  const [favSheet, setFavSheet] = useState(null);
+  const [filter, setFilter] = useState('all');
+  const [menuChat, setMenuChat] = useState(null);
+  const [toneChat, setToneChat] = useState(null);
+  const archiveCount = conversations.filter(chat => chat.archived).length;
+
+  const applyPreference = useCallback(({ conversationId, setting, enabled }) => {
+    setConversations(prev => sortConversations(prev.map(chat =>
+      chat._id === conversationId ? { ...chat, [setting]: enabled } : chat)));
+  }, []);
+  useSocketEvent('conversation:preference', applyPreference);
 
   const load = useCallback(async () => {
     try {
@@ -158,9 +160,7 @@ export default function ChatsScreen({ navigation }) {
       }
       list = sortConversations([...byId.values()]);
     }
-    if (filter === 'unread') list = list.filter((c) => c.unread > 0);
-    else if (filter === 'favourites') list = list.filter((c) => c.isFavourite);
-    else if (filter === 'groups') list = list.filter((c) => c.isGroup);
+    list = filterChats(list, filter);
     const q = query.trim().toLowerCase();
     if (!q) return list;
     if (byEmail) return list.filter(c => !c.isGroup && match?.email === q && match.id && c.peer._id === match.id);
@@ -170,8 +170,8 @@ export default function ChatsScreen({ navigation }) {
   }, [conversations, query, filter, queued, byEmail, match]);
 
   const toggleFavourite = useCallback(async () => {
-    const conv = favSheet;
-    setFavSheet(null);
+    const conv = menuChat;
+    setMenuChat(null);
     if (!conv) return;
     try {
       const { isFavourite } = await api(`/conversations/${conv._id}/favourite`, { method: 'POST' });
@@ -179,16 +179,55 @@ export default function ChatsScreen({ navigation }) {
     } catch (err) {
       Alert.alert('Could not update favourite', err.message);
     }
-  }, [favSheet]);
+  }, [menuChat]);
+
+  const toggle = async setting => {
+    const { _id: conversationId } = menuChat;
+    const enabled = !menuChat[setting];
+    try {
+      await api('/conversations/' + conversationId + '/preferences', {
+        method: 'PATCH', body: { setting, enabled },
+      });
+      applyPreference({ conversationId, setting, enabled });
+      if (setting === 'muted' && enabled && Platform.OS !== 'web') messageTray.dismissChat(conversationId);
+    } catch (err) { Alert.alert('Could not update chat', err.message); }
+  };
+
+  const markRead = async () => {
+    const id = menuChat._id;
+    try {
+      await api('/conversations/' + id + '/read', { method: 'POST', body: { accountId: user._id } });
+      setConversations(prev => prev.map(chat => chat._id === id ? { ...chat, unread: 0 } : chat));
+      if (Platform.OS !== 'web') messageTray.dismissChat(id);
+    } catch (err) { Alert.alert('Could not mark as read', err.message); }
+  };
+
+  const chooseTone = async custom => {
+    try {
+      const opened = await configureChatTone(user._id, toneChat, custom);
+      if (opened === false) Alert.alert('Choose a sound', 'Open Notifications, select this chat, then tap Sound.');
+      if (!custom) Alert.alert('Notification tone', 'This chat now uses the default message sound.');
+    } catch (err) { Alert.alert('Could not set tone', err.message); }
+  };
+
+  const menuOptions = menuChat ? [
+    { label: menuChat.archived ? 'Unarchive chat' : 'Archive chat', icon: menuChat.archived ? 'arrow-undo-outline' : 'archive-outline', onPress: () => toggle('archived') },
+    { label: menuChat.pinned ? 'Unpin chat' : 'Pin chat', icon: 'pin-outline', onPress: () => toggle('pinned') },
+    menuChat.unread > 0 && { label: 'Mark as read', icon: 'checkmark-done-outline', onPress: markRead },
+    { label: menuChat.isFavourite ? 'Remove from favourites' : 'Add to favourites', icon: 'star-outline', onPress: toggleFavourite },
+    !menuChat.isAI && { label: menuChat.muted ? 'Unmute notifications' : 'Mute notifications', icon: menuChat.muted ? 'notifications-outline' : 'notifications-off-outline', onPress: () => toggle('muted') },
+    !menuChat.isAI && supportsChatTone && { label: 'Notification tone', icon: 'musical-notes-outline', onPress: () => setToneChat(menuChat) },
+  ].filter(Boolean) : [];
 
   const FILTERS = [
     { key: 'all', label: 'All' },
+    ...(archiveCount || filter === 'archived' ? [{ key: 'archived', label: 'Archived (' + archiveCount + ')' }] : []),
     { key: 'unread', label: 'Unread' },
     { key: 'favourites', label: 'Favourites' },
     { key: 'groups', label: 'Groups' },
   ];
   const emptyTitle =
-    filter === 'unread' ? 'No unread chats' : filter === 'favourites' ? 'No favourites yet' : filter === 'groups' ? 'No groups yet' : 'No chats yet';
+    filter === 'archived' ? 'No archived chats' : filter === 'unread' ? 'No unread chats' : filter === 'favourites' ? 'No favourites yet' : filter === 'groups' ? 'No groups yet' : 'No chats yet';
 
   const openChat = useCallback(
     (conv) => {
@@ -200,7 +239,7 @@ export default function ChatsScreen({ navigation }) {
 
   const renderItem = useCallback(
     ({ item }) => (
-      <ChatListItem conversation={item} myId={user._id} isTyping={typing[item._id] || false} onPress={() => openChat(item)} onLongPress={setFavSheet} />
+      <ChatListItem conversation={item} myId={user._id} isTyping={typing[item._id] || false} onPress={() => openChat(item)} onLongPress={setMenuChat} />
     ),
     [user._id, typing, openChat]
   );
@@ -306,8 +345,9 @@ export default function ChatsScreen({ navigation }) {
                 {error ||
                   (query
                     ? byEmail ? 'Use + to find someone by email in New chat.' : 'Try a different name, email or number.'
+                    : filter === 'archived' ? 'Long-press a chat and choose Archive chat.'
                     : filter === 'favourites'
-                    ? 'Long-press a chat and tap Favourite to pin it here.'
+                    ? 'Long-press a chat and tap Add to favourites.'
                     : filter === 'groups'
                     ? 'Groups you join show up here.'
                     : 'Tap + to message someone, or start a group with several people.')}
@@ -317,20 +357,19 @@ export default function ChatsScreen({ navigation }) {
         />
       )}
       <ActionSheet
-        visible={Boolean(favSheet)}
-        title={favSheet?.peer?.name}
-        options={
-          favSheet
-            ? [
-                {
-                  label: favSheet.isFavourite ? 'Remove from favourites' : 'Add to favourites',
-                  icon: 'star',
-                  onPress: toggleFavourite,
-                },
-              ]
-            : []
-        }
-        onClose={() => setFavSheet(null)}
+        visible={Boolean(menuChat)}
+        title={menuChat?.peer?.name}
+        options={menuOptions}
+        onClose={() => setMenuChat(null)}
+      />
+      <ActionSheet
+        visible={Boolean(toneChat)}
+        title={'Notification tone on this phone' + (toneChat?.muted ? ' (chat muted)' : '')}
+        options={[
+          { label: 'Choose sound in Android settings', icon: 'musical-notes-outline', onPress: () => chooseTone(true) },
+          { label: 'Use default message sound', icon: 'refresh-outline', onPress: () => chooseTone(false) },
+        ]}
+        onClose={() => setToneChat(null)}
       />
     </SafeAreaView>
   );

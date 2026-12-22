@@ -16,6 +16,11 @@ const userSchema = new Schema(
     online: { type: Boolean, default: false },
     lastSeen: { type: Date, default: Date.now },
     pushTokens: { type: [String], default: [] },
+    archivedChats: [{ type: Schema.Types.ObjectId, ref: 'Conversation' }],
+    pinnedChats: [{ type: Schema.Types.ObjectId, ref: 'Conversation' }],
+    mutedChats: [{ type: Schema.Types.ObjectId, ref: 'Conversation' }],
+    // Only a device that created the Android channel should receive pushes on it.
+    chatTones: { type: [new Schema({ conversation: Schema.Types.ObjectId, token: String }, { _id: false })], default: [], select: false },
     blocked: [{ type: Schema.Types.ObjectId, ref: 'User' }],
     // Chats the user starred for the Favourites filter on the Chats screen
     favourites: [{ type: Schema.Types.ObjectId, ref: 'Conversation' }],

@@ -4,6 +4,9 @@ const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
 
 /** Sends an Expo push notification to every device the user is logged in on. */
 async function sendPush(user, { title, body, data }) {
+  const chat = data?.conversationId;
+  if (chat && user.mutedChats?.some(id => String(id) === chat)) return;
+  const custom = new Set((user.chatTones || []).filter(tone => String(tone.conversation) === chat).map(tone => tone.token));
   const tokens = (user.pushTokens || []).filter((t) => /^Expo(nent)?PushToken\[.+\]$/.test(t));
   if (!tokens.length) return;
 
@@ -16,7 +19,7 @@ async function sendPush(user, { title, body, data }) {
       : { data }),
     sound: 'default',
     priority: 'high',
-    channelId: 'messages',
+    channelId: chat && custom.has(to) ? 'chat-' + user._id + '-' + chat : 'messages',
   }));
 
   try {
@@ -34,7 +37,7 @@ async function sendPush(user, { title, body, data }) {
       }
     });
     if (invalid.length) {
-      await User.updateOne({ _id: user._id }, { $pull: { pushTokens: { $in: invalid } } });
+      await User.updateOne({ _id: user._id }, { $pull: { pushTokens: { $in: invalid }, chatTones: { token: { $in: invalid } } } });
     }
   } catch (err) {
     console.warn('Push send failed:', err.message);

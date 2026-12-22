@@ -1,4 +1,4 @@
-import { AppState, Platform } from 'react-native';
+import { AppState, Linking, Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import * as Device from 'expo-device';
 import Constants from 'expo-constants';
@@ -60,4 +60,34 @@ export async function unregisterPush() {
   } catch {
     // ignore on logout
   }
+}
+
+export const supportsChatTone = Platform.OS === 'android' && Platform.Version >= 26;
+
+// Android owns the sound picker. Never change the shared messages channel here.
+export async function configureChatTone(userId, chat, custom) {
+  const id = 'chat-' + userId + '-' + chat._id;
+  const token = await SecureStore.getItemAsync(PUSH_TOKEN_KEY) || await registerForPush();
+  if (!token) throw new Error('Allow notifications for Chatly in your phone settings and try again.');
+  if (custom) {
+    const channel = await Notifications.setNotificationChannelAsync(id, {
+      name: chat.peer.name || chat.peer.username || 'Chat ' + chat._id.slice(-6),
+      importance: Notifications.AndroidImportance.HIGH,
+    });
+    if (!channel) throw new Error('The phone could not create a notification channel.');
+  }
+  await api('/conversations/' + chat._id + '/preferences', {
+    method: 'PATCH', body: { setting: 'tone', enabled: custom, token },
+  });
+  if (!custom) return;
+  try {
+    await Linking.sendIntent('android.settings.CHANNEL_NOTIFICATION_SETTINGS', [
+      { key: 'android.provider.extra.APP_PACKAGE', value: Constants.expoConfig?.android?.package || 'com.hassaan.chatly' },
+      { key: 'android.provider.extra.CHANNEL_ID', value: id },
+    ]);
+  } catch {
+    await Linking.openSettings();
+    return false;
+  }
+  return true;
 }

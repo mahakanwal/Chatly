@@ -65,6 +65,11 @@ function publicUser(u) {
 
 /** Shape sent to the app. Groups get a "peer" made from the group so list screens work unchanged. */
 async function shapeConversation(conv, me, unreadMap) {
+  const preferences = {
+    archived: (me.archivedChats || []).some(id => String(id) === String(conv._id)),
+    pinned: (me.pinnedChats || []).some(id => String(id) === String(conv._id)),
+    muted: (me.mutedChats || []).some(id => String(id) === String(conv._id)),
+  };
   let lastMessage = null;
   const cleared = conv.clearedAt && conv.clearedAt.get(String(me._id));
   const last = conv.lastMessage;
@@ -100,6 +105,7 @@ async function shapeConversation(conv, me, unreadMap) {
         createdAt: conv.createdAt,
         onlyAdminsCanSend: Boolean(conv.onlyAdminsCanSend),
       },
+      ...preferences,
       isFavourite: (me.favourites || []).some((id) => String(id) === String(conv._id)),
       members: conv.participants.map(publicUser),
       isAdmin: admins.includes(String(me._id)),
@@ -116,6 +122,7 @@ async function shapeConversation(conv, me, unreadMap) {
     isAI: conv.isAI,
     isGroup: false,
     peer: publicUser(other),
+    ...preferences,
     isFavourite: (me.favourites || []).some((id) => String(id) === String(conv._id)),
     lastMessage,
     lastMessageAt: conv.lastMessageAt,

@@ -201,14 +201,14 @@ router.post('/me/push-token', async (req, res) => {
   if (!token) return res.status(400).json({ message: 'Token required' });
   await User.updateOne({ _id: req.user._id }, { $addToSet: { pushTokens: token } });
   // A device belongs to one account at a time
-  await User.updateMany({ _id: { $ne: req.user._id } }, { $pull: { pushTokens: token } });
+  await User.updateMany({ _id: { $ne: req.user._id }, pushTokens: token }, { $pull: { pushTokens: token, chatTones: { token } } });
   res.json({ ok: true });
 });
 
 // DELETE /api/users/me/push-token { token } (on logout)
 router.delete('/me/push-token', async (req, res) => {
   const token = String(req.body.token || '');
-  if (token) await User.updateOne({ _id: req.user._id }, { $pull: { pushTokens: token } });
+  if (token) await User.updateOne({ _id: req.user._id }, { $pull: { pushTokens: token, chatTones: { token } } });
   res.json({ ok: true });
 });
 
@@ -305,6 +305,10 @@ router.delete('/me', async (req, res) => {
   me.wallpaper = '';
   me.wallpaperPublicId = '';
   me.pushTokens = [];
+  me.chatTones = [];
+  me.archivedChats = [];
+  me.pinnedChats = [];
+  me.mutedChats = [];
   me.blocked = [];
   me.online = false;
   me.isDeleted = true;
