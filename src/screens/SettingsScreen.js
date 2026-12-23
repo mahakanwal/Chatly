@@ -229,7 +229,7 @@ const confirmLogout = async () => {
             {user.email ? <Text style={styles.email}>{user.email}</Text> : null}
           </View>
 
-          <View style={[styles.card, raised]}>
+          <View style={styles.card}>
             <Text style={styles.label}>Name</Text>
             <TextInput value={name} onChangeText={setName} style={styles.input} maxLength={50} placeholder="Your name" placeholderTextColor={colors.textMuted} />
             <View style={styles.divider} />
@@ -282,7 +282,7 @@ const confirmLogout = async () => {
 
           {user.adminAvailable && <OwnerDashboard colors={colors} />}
           <Text style={styles.sectionTitle}>Appearance</Text>
-          <View style={[styles.card, raised]}>
+          <View style={styles.card}>
             <View accessibilityRole="radiogroup" accessibilityLabel="App theme" style={styles.themeRow}>
               {[
                 ['light', 'Light', 'sunny-outline'],
@@ -290,7 +290,7 @@ const confirmLogout = async () => {
                 ['system', 'System', 'phone-portrait-outline'],
               ].map(([key, label, icon]) => {
                 const selected = key === mode;
-                const tint = selected ? colors.onAccent : colors.textSecondary;
+                const tint = selected ? colors.accent : colors.textSecondary;
                 return (
                   <Pressable key={key} accessibilityRole="radio" aria-checked={selected}
                     accessibilityLabel={label} onPress={() => select(key)}
@@ -305,9 +305,9 @@ const confirmLogout = async () => {
           </View>
 
           <Text style={styles.sectionTitle}>Privacy</Text>
-          <View style={[styles.card, raised]}>
+          <View style={styles.card}>
             <View style={styles.infoRow}>
-              <Ionicons name="eye-off-outline" size={22} color={colors.accent} />
+              <View style={styles.iconTile}><Ionicons name="eye-off-outline" size={20} color={colors.textSecondary} /></View>
               <View style={styles.rowBody}>
                 <Text style={styles.rowTitle}>Hide last seen & online</Text>
                 <Text style={styles.rowHint}>Others won't see when you are online or were last online.</Text>
@@ -316,7 +316,7 @@ const confirmLogout = async () => {
             </View>
             <View style={styles.divider} />
             <View style={styles.infoRow}>
-              <Ionicons name="checkmark-done-outline" size={22} color={colors.accent} />
+              <View style={styles.iconTile}><Ionicons name="checkmark-done-outline" size={20} color={colors.textSecondary} /></View>
               <View style={styles.rowBody}>
                 <Text style={styles.rowTitle}>Read receipts</Text>
                 <Text style={styles.rowHint}>When off, you won't send or receive blue ticks in personal chats. Groups always show them.</Text>
@@ -325,16 +325,16 @@ const confirmLogout = async () => {
             </View>
             <View style={styles.divider} />
             <Pressable style={styles.infoRow} onPress={() => navigation.navigate('BlockedContacts')} accessibilityRole="button">
-              <Ionicons name="ban-outline" size={22} color={colors.accent} />
+              <View style={styles.iconTile}><Ionicons name="ban-outline" size={20} color={colors.textSecondary} /></View>
               <Text style={[styles.rowTitle, styles.rowBody]}>Blocked contacts</Text>
               <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
             </Pressable>
           </View>
 
           <Text style={styles.sectionTitle}>Notifications</Text>
-          <View style={[styles.card, raised]}>
+          <View style={styles.card}>
             <View style={styles.infoRow}>
-              <Ionicons name="chatbubble-outline" size={22} color={colors.accent} />
+              <View style={styles.iconTile}><Ionicons name="chatbubble-outline" size={20} color={colors.textSecondary} /></View>
               <View style={styles.rowBody}>
                 <Text style={styles.rowTitle}>Message notifications</Text>
                 <Text style={styles.rowHint}>Personal chats, when the app is closed.</Text>
@@ -343,7 +343,7 @@ const confirmLogout = async () => {
             </View>
             <View style={styles.divider} />
             <View style={styles.infoRow}>
-              <Ionicons name="people-outline" size={22} color={colors.accent} />
+              <View style={styles.iconTile}><Ionicons name="people-outline" size={20} color={colors.textSecondary} /></View>
               <View style={styles.rowBody}>
                 <Text style={styles.rowTitle}>Group notifications</Text>
               </View>
@@ -351,7 +351,7 @@ const confirmLogout = async () => {
             </View>
             <View style={styles.divider} />
             <View style={styles.infoRow}>
-              <Ionicons name="aperture-outline" size={22} color={colors.accent} />
+              <View style={styles.iconTile}><Ionicons name="aperture-outline" size={20} color={colors.textSecondary} /></View>
               <View style={styles.rowBody}>
                 <Text style={styles.rowTitle}>Moment notifications</Text>
                 <Text style={styles.rowHint}>Get notified when your contacts share a new moment.</Text>
@@ -361,9 +361,9 @@ const confirmLogout = async () => {
           </View>
 
           <Text style={styles.sectionTitle}>Chats</Text>
-          <View style={[styles.card, raised]}>
+          <View style={styles.card}>
             <Pressable style={styles.infoRow} onPress={() => navigation.navigate('StarredMessages')} accessibilityRole="button">
-              <Ionicons name="star" size={22} color="#E8A323" />
+              <View style={styles.iconTile}><Ionicons name="star" size={20} color="#DF961F" /></View>
               <View style={styles.rowBody}>
                 <Text style={styles.rowTitle}>Starred messages</Text>
                 <Text style={styles.rowHint}>Saved privately across your chats</Text>
@@ -372,7 +372,7 @@ const confirmLogout = async () => {
             </Pressable>
             <View style={styles.divider} />
             <Pressable style={styles.infoRow} onPress={() => navigation.navigate('Wallpaper')} accessibilityRole="button">
-              <Ionicons name="image-outline" size={22} color={colors.accent} />
+              <View style={styles.iconTile}><Ionicons name="image-outline" size={20} color={colors.textSecondary} /></View>
               <View style={styles.rowBody}>
                 <Text style={styles.rowTitle}>Chat Theme &amp; Wallpaper</Text>
                 <Text style={styles.rowHint}>{wallpaperLabel}</Text>
@@ -381,7 +381,7 @@ const confirmLogout = async () => {
             </Pressable>
           </View>
 
-          <View style={[styles.card, raised]}>
+          <View style={styles.card}>
             <View style={styles.infoRow}>
               <Ionicons name="lock-closed-outline" size={20} color={colors.accent} />
               <Text style={styles.infoText}>Your account is protected with email verification.</Text>
@@ -409,7 +409,7 @@ const confirmLogout = async () => {
 
 const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  title: { color: colors.text, fontSize: 30, ...systemType.bold, marginHorizontal: 18, marginTop: 10 },
+  title: { color: colors.text, fontSize: 28, letterSpacing:-0.7, ...systemType.bold, marginHorizontal: 18, marginTop: 10 },
   profile: { alignItems: 'center', paddingVertical: 22 },
   cameraBadge: {
     position: 'absolute',
@@ -418,7 +418,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -437,15 +437,16 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   },
   label: { color: colors.textMuted, fontSize: 12, ...systemType.semibold, marginTop: 4 },
   input: { color: colors.text, fontSize: 16, paddingVertical: 8 },
-  divider: { height: 1, backgroundColor: colors.divider, marginVertical: 8 },
-  infoRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6 },
+  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.divider, marginVertical: 8 },
+  iconTile: { width:36, height:36, alignItems:'center', justifyContent:'center', backgroundColor:colors.input, borderRadius:12 },
+  infoRow: { minHeight:48, flexDirection: 'row', alignItems: 'center', paddingVertical: 6 },
   themeRow: { flexDirection: 'row', gap: 6 },
   themeOption: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 5, minHeight: 62, paddingVertical: 8, borderRadius: 12, backgroundColor: colors.input },
-  themeSelected: { backgroundColor: colors.accent },
+  themeSelected: { backgroundColor: colors.accentSoft, borderWidth:1, borderColor:colors.accent },
   sectionTitle: { color: colors.textMuted, fontSize: 13, ...systemType.semibold, marginHorizontal: 20, marginBottom: 8, marginTop: 4 },
-  rowTitle: { color: colors.text, fontSize: 16 },
+  rowTitle: { color: colors.text, fontSize: 15, ...systemType.semibold },
   rowBody: { flex: 1, marginLeft: 12, marginRight: 8 },
-  rowHint: { color: colors.textMuted, fontSize: 12.5, marginTop: 3, lineHeight: 17 },
+  rowHint: { color: colors.textMuted, fontSize: 13, marginTop: 4, lineHeight: 18 },
   deleteLink: { alignSelf: 'center', marginTop: 22, padding: 8 },
   deleteText: { color: colors.textMuted, fontSize: 14, textDecorationLine: 'underline' },
   infoText: { flex: 1, color: colors.textSecondary, fontSize: 14, marginLeft: 12, lineHeight: 20 },

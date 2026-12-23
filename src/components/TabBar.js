@@ -1,16 +1,12 @@
 import React from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { createThemeStyles } from '../context/ThemeContext';
 
-/**
- * Bottom bar from the reference: raised round buttons.
- * Chats | Moments | Calls | Camera (capture and send) | AI Assistant | Settings
- */
 export default function TabBar({ state, navigation }) {
-  const { colors, raised, styles } = useStyles();
+  const { colors, styles } = useStyles();
   const insets = useSafeAreaInsets();
   const current = state.routes[state.index].name;
 
@@ -27,7 +23,7 @@ export default function TabBar({ state, navigation }) {
   };
 
   const items = [
-    { key: 'Chats', icon: 'chatbox', label: 'Chats', onPress: () => navigation.navigate('Chats') },
+    { key: 'Chats', icon: 'chatbubbles-outline', label: 'Chats', onPress: () => navigation.navigate('Chats') },
     { key: 'Moments', icon: 'aperture-outline', label: 'Moments', onPress: () => navigation.navigate('Moments') },
     { key: 'Calls', icon: 'call-outline', label: 'Calls', onPress: () => navigation.navigate('Calls') },
     { key: 'Camera', icon: 'camera-outline', label: 'Camera', onPress: openCamera },
@@ -36,8 +32,8 @@ export default function TabBar({ state, navigation }) {
   ];
 
   return (
-    <View style={[styles.outer, { paddingBottom: Math.max(insets.bottom, 12) }]}>
-      <View style={[styles.bar, raised]}>
+    <View style={[styles.outer, { paddingBottom: Math.max(insets.bottom, 6) }]}>
+      <View style={styles.bar}>
         {items.map((item) => {
           const active = current === item.key;
           return (
@@ -49,15 +45,20 @@ export default function TabBar({ state, navigation }) {
               accessibilityState={{ selected: active }}
               style={({ pressed }) => [
                 styles.btn,
-                active && styles.btnActive,
                 pressed && !active && { backgroundColor: colors.raised },
               ]}
             >
-              <Ionicons
-                name={active && item.icon.endsWith('-outline') ? item.icon.replace('-outline', '') : item.icon}
-                size={21}
-                color={active ? '#FFFFFF' : colors.textMuted}
-              />
+              <View style={[styles.indicator, active && styles.active]}>
+                <Ionicons
+                  name={active && item.icon.endsWith('-outline') ? item.icon.replace('-outline', '') : item.icon}
+                  size={22}
+                  color={active ? colors.accent : colors.textSecondary}
+                />
+              </View>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.82}
+                style={[styles.label, active && { color:colors.accent }]}>
+                {item.key === 'AI' ? 'AI' : item.label}
+              </Text>
             </Pressable>
           );
         })}
@@ -66,32 +67,11 @@ export default function TabBar({ state, navigation }) {
   );
 }
 
-const useStyles = createThemeStyles(({ colors, raisedSoft }) => StyleSheet.create({
-  outer: {
-    backgroundColor: colors.bg,
-    paddingHorizontal: 16,
-    paddingTop: 8,
-  },
-  bar: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderRadius: 36,
-    paddingHorizontal: 10,
-    paddingVertical: 9,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  btn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  btnActive: {
-    backgroundColor: colors.accent,
-    ...raisedSoft,
-  },
+const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
+  outer: { backgroundColor:colors.surface, borderTopWidth:StyleSheet.hairlineWidth, borderColor:colors.borderStrong, paddingTop:5 },
+  bar: { flexDirection:'row', paddingHorizontal:4, alignSelf:'center', width:'100%', maxWidth:580 },
+  btn: { flex:1, minWidth:0, minHeight:56, alignItems:'center', justifyContent:'center', borderRadius:14, gap:3 },
+  indicator: { width:'86%', maxWidth:54, height:30, borderRadius:16, alignItems:'center', justifyContent:'center' },
+  active: { backgroundColor:colors.accentSoft },
+  label: { fontSize:11, fontWeight:'600', color:colors.textSecondary, maxWidth:'100%' },
 }));

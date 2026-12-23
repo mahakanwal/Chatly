@@ -45,7 +45,7 @@ function CallRow({ item, onCallBack }) {
       </Pressable>
       <Text style={styles.time}>{formatListTime(item.createdAt)}</Text>
       <Pressable onPress={onCallBack} hitSlop={10} style={styles.callBtn} accessibilityLabel={`Call ${item.peer?.name}`}>
-        <Ionicons name={isVideo ? 'videocam' : 'call'} size={20} color={colors.accent} />
+        <Ionicons name={isVideo ? 'videocam-outline' : 'call-outline'} size={21} color={colors.accent} />
       </Pressable>
     </View>
   );
@@ -124,21 +124,21 @@ export default function CallsScreen() {
 
 const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
-  header: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 14 },
-  title: { color: colors.text, fontSize: 30, ...systemType.bold },
+  header: { paddingHorizontal: 18, paddingTop: 8, paddingBottom: 14, minHeight:64, justifyContent:"center" },
+  title: { color: colors.text, fontSize: 28, letterSpacing:-0.7, ...systemType.bold },
   row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 9 },
   body: { flex: 1, marginLeft: 14, marginRight: 8 },
   name: { color: colors.text, fontSize: 16, ...systemType.bold },
   subRow: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
   detail: { color: colors.textMuted, fontSize: 13, flexShrink: 1 },
   time: { color: colors.textMuted, fontSize: 12, marginRight: 10 },
-  callBtn: { padding: 8 },
+  callBtn: { width:42, height:42, borderRadius:15, backgroundColor:colors.accentSoft, alignItems:'center', justifyContent:'center' },
   empty: { alignItems: 'center', paddingTop: 60, paddingHorizontal: 32 },
   emptyIcon: {
-    width: 84,
-    height: 84,
-    borderRadius: 42,
-    backgroundColor: colors.surface,
+    width: 76,
+    height: 76,
+    borderRadius: 26,
+    backgroundColor: colors.accentSoft,
     borderWidth: 1,
     borderColor: colors.border,
     alignItems: 'center',

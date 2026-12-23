@@ -45,7 +45,7 @@ export default function AudioMessage({ uri, duration = 0, isMine, meta }) {
   return (
     <View style={styles.row}>
       <Pressable onPress={toggle} accessibilityRole="button"
-        style={[styles.play, { backgroundColor: isMine ? 'rgba(0,0,0,0.23)' : colors.accent }]}
+        style={[styles.play, { backgroundColor: isMine ? 'rgba(0,0,0,0.23)' : colors.accentFill }]}
         accessibilityLabel={status.playing ? 'Pause voice message' : 'Play voice message'}>
         <Ionicons name={status.playing ? 'pause' : 'play'} size={22} color={colors.onAccent}
           style={!status.playing && { marginLeft: 2 }} />

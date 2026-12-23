@@ -19,12 +19,12 @@ function mediaHeight(media) {
   return Math.max(140, Math.min(320, h));
 }
 
-function Meta({ message, isMine, overlay, outside }) {
+function Meta({ message, isMine, overlay }) {
   const { colors, styles } = useStyles();
-  const onAccent = isMine && !overlay && !outside;
+  const onAccent = isMine && !overlay;
   const color = overlay ? '#FFFFFF' : onAccent ? colors.onAccentMuted : colors.textMuted;
   return (
-    <View style={[styles.meta, overlay && styles.metaOverlay, outside && styles.metaOutside]}>
+    <View style={[styles.meta, overlay && styles.metaOverlay]}>
       {message.starred && !message.deleted && <Ionicons name="star" size={12} color={overlay || onAccent ? '#fff' : '#E8A323'} style={{ marginRight:3 }} />}
       <Text style={[styles.time, { color }]}>{formatTime(message.createdAt)}</Text>
       {isMine ? (
@@ -236,15 +236,15 @@ function MessageBubble({ bubbleTint, message, isMine, myId, peerName, senderName
         ) : null}
         </View>
         {body}
+        {isText && <View style={styles.textReceipt}><Meta message={m} isMine={isMine} /></View>}
         {showOptions && (
           <Pressable accessibilityRole="button" accessibilityLabel="Message options" hitSlop={3}
             onPress={event => { event.stopPropagation(); showOptions(); }}
-            style={({ pressed }) => [styles.arrow, isMedia && styles.mediaArrow, { opacity: pressed ? 0.5 : 0.86 }]}>
+            style={({ pressed }) => [styles.arrow, isMedia && styles.mediaArrow, { opacity: pressed ? 0.5 : 0.74 }]}>
             <Ionicons name="chevron-down" size={15} color={isMedia ? '#fff' : textColor} />
           </Pressable>
         )}
       </Pressable>
-      {isText ? <Meta message={m} isMine={isMine} outside /> : null}
     </View>
     {isMine && m.failed ? (
       <Pressable onPress={() => onRetry(m)} style={styles.retry} accessibilityRole="button" hitSlop={6}>
@@ -274,14 +274,14 @@ export default memo(MessageBubble);
 const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   col: { paddingHorizontal: 0 },
   withArrow: { paddingRight: 30, minHeight: 30 },
-  arrow: { position:'absolute', right:3, top:2, width:24, height:24, borderRadius:12,
+  arrow: { position:'absolute', right:3, top:4, width:24, height:24, borderRadius:12,
     alignItems:'center', justifyContent:'center' },
   mediaArrow: { right:8, top:8, backgroundColor:'rgba(15,20,26,0.65)' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 12,
-    marginVertical: 4,
+    marginVertical: 3,
   },
   outgoing: { flexDirection: 'row-reverse' },
   textMessageRow: {
@@ -291,8 +291,8 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   },
   textBubble: {
     flexShrink: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
   },
   bubble: {
     flexShrink: 1,
@@ -302,7 +302,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     paddingVertical: 8,
   },
   mine: {
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
     borderBottomRightRadius: 6,
   },
   theirs: {
@@ -326,8 +326,8 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     justifyContent: 'flex-end',
   },
   text: {
-    fontSize: 15,
-    lineHeight: 21,
+    fontSize: 16,
+    lineHeight: 22,
     flexShrink: 1,
   },
   deletedText: {
@@ -340,7 +340,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     marginLeft: 10,
     marginTop: 2,
   },
-  metaOutside: { marginLeft: 0, marginTop: 0, marginBottom: 3 },
+  textReceipt: { alignSelf:'flex-end', marginRight:-14 },
   metaOverlay: {
     position: 'absolute',
     right: 6,
@@ -408,7 +408,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     alignItems: 'center',
     borderRadius: 10,
     padding: 10,
-    width: 240,
+    width: 220, maxWidth:'100%',
   },
   docIcon: {
     width: 42,

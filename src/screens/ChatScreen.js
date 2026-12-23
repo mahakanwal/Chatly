@@ -652,10 +652,10 @@ export default function ChatScreen({ route, navigation }) {
     <SafeAreaView style={styles.safe} edges={['top']}>
       {/* Header */}
       <View style={styles.header}>
-        <RoundButton icon="arrow-back" onPress={() => navigation.goBack()} size={42} accessibilityLabel="Back" />
+        <RoundButton icon="arrow-back" onPress={() => navigation.goBack()} size={38} iconSize={21} accessibilityLabel="Back" />
         <View style={styles.headerInfo}>
           <ContactAvatar peer={peer} isGroup={isGroup} blocked={conversation?.blockedByMe} size={46} onFallback={openInfo} />
-          <Pressable onPress={openInfo} style={{ flex: 1, paddingLeft: 12 }} accessibilityLabel={isGroup ? 'Group info' : 'Contact info'}>
+          <Pressable onPress={openInfo} style={{ flex: 1, paddingLeft: 8 }} accessibilityLabel={isGroup ? 'Group info' : 'Contact info'}>
             <Text style={styles.headerName} numberOfLines={1}>
               {peerName || ' '}
             </Text>
@@ -680,7 +680,7 @@ export default function ChatScreen({ route, navigation }) {
               style={[styles.headerAction, activeCall && { opacity: 0.4 }]}
               accessibilityLabel="Video call"
             >
-              <Ionicons name="videocam" size={23} color={colors.textSecondary} />
+              <Ionicons name="videocam-outline" size={24} color={colors.textSecondary} />
             </Pressable>
             <Pressable
               onPress={() => startCall(peer, 'audio')}
@@ -689,7 +689,7 @@ export default function ChatScreen({ route, navigation }) {
               style={[styles.headerAction, activeCall && { opacity: 0.4 }]}
               accessibilityLabel="Voice call"
             >
-              <Ionicons name="call" size={21} color={colors.textSecondary} />
+              <Ionicons name="call-outline" size={22} color={colors.textSecondary} />
             </Pressable>
           </View>
         ) : null}
@@ -873,14 +873,14 @@ export default function ChatScreen({ route, navigation }) {
                     style={styles.pillIcon}
                     accessibilityLabel="Camera"
                   >
-                    <Ionicons name="camera" size={23} color={colors.textSecondary} />
+                    <Ionicons name="camera-outline" size={23} color={colors.textSecondary} />
                   </Pressable>
                 ) : null}
               </>
             )}
           </View>
           <RoundButton
-            icon={recording || hasText ? 'send' : 'mic'}
+            icon={recording || hasText ? 'send' : 'mic-outline'}
             filled
             size={COMPOSER_HEIGHT}
             iconSize={recording || hasText ? 22 : 24}
@@ -928,15 +928,14 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     backgroundColor: colors.bg,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 14,
-    paddingTop: 6,
-    paddingBottom: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 9,
     borderBottomWidth: 1,
     borderBottomColor: colors.divider,
   },
-  headerInfo: { flex: 1, flexDirection: 'row', alignItems: 'center', marginHorizontal: 12 },
+  headerInfo: { flex: 1, flexDirection: 'row', alignItems: 'center', marginHorizontal: 7 },
   headerActions: { flexDirection: 'row', alignItems: 'center' },
-  headerAction: { padding: 8 },
+  headerAction: { width:40, height:44, alignItems:'center', justifyContent:'center' },
   headerName: { color: colors.text, fontSize: 17, ...systemType.bold },
   headerStatus: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
   dayWrap: {
@@ -987,13 +986,13 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     minHeight: COMPOSER_HEIGHT,
-    borderRadius: COMPOSER_HEIGHT / 2,
+    borderRadius: 21,
     backgroundColor: colors.input,
     paddingHorizontal: 6,
     borderWidth: 1,
     borderColor: colors.border,
   },
-  inputPillFocused: { backgroundColor: colors.raised, borderColor: colors.borderStrong },
+  inputPillFocused: { backgroundColor: colors.surface, borderColor: colors.accent },
   pillIcon: {
     alignSelf: 'flex-end',
     height: INPUT_HEIGHT,

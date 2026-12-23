@@ -8,8 +8,8 @@ export default function ScreenHeader({ title, onBack, right }) {
   const { styles } = useStyles();
   return (
     <View style={styles.header}>
-      {onBack ? <RoundButton icon="arrow-back" onPress={onBack} size={42} accessibilityLabel="Back" /> : null}
-      <Text style={[styles.title, !onBack && { marginLeft: 0 }]} numberOfLines={1}>
+      {onBack ? <RoundButton icon="arrow-back" onPress={onBack} size={40} iconSize={22} accessibilityLabel="Back" /> : null}
+      <Text style={[styles.title, !onBack && styles.rootTitle]} accessibilityRole="header" numberOfLines={2}>
         {title}
       </Text>
       {right || null}
@@ -22,14 +22,17 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
-    paddingTop: 6,
-    paddingBottom: 14,
+    minHeight: 62,
+    gap: 12,
+    paddingTop: 8,
+    paddingBottom: 10,
   },
+  rootTitle: { fontSize: 28, letterSpacing: -0.65 },
   title: {
     flex: 1,
     color: colors.text,
-    fontSize: 22,
+    fontSize: 20,
     ...systemType.bold,
-    marginLeft: 14,
+    letterSpacing: -0.35,
   },
 }));

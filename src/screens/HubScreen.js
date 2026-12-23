@@ -105,8 +105,8 @@ export default function HubScreen({ navigation }) {
             <Text style={[styles.tabText, tab === t.key && styles.tabTextOn]}>{t.label}</Text>
           </Pressable>
         ))}
-        <Pressable onPress={() => setCreating((v) => !v)} style={styles.addBtn} accessibilityLabel="Create">
-          <Ionicons name="add" size={22} color="#FFFFFF" />
+        <Pressable onPress={() => setCreating((v) => !v)} style={styles.addBtn} accessibilityLabel={creating ? 'Cancel creation' : 'Create'}>
+          <Ionicons name={creating ? "close" : "add"} size={24} color="#FFFFFF" />
         </Pressable>
       </View>
 
@@ -130,7 +130,8 @@ export default function HubScreen({ navigation }) {
         </View>
       ) : null}
 
-      <Pressable onPress={()=>navigation.navigate('Invite')} style={{alignSelf:'center',padding:10}}>
+      <Pressable onPress={()=>navigation.navigate('Invite')} accessibilityRole="button" style={styles.invite}>
+        <Ionicons name="link-outline" size={21} color={colors.accent}/>
         <Text style={{color:colors.accent,fontWeight:'600'}}>Join with a link or code</Text>
       </Pressable>
       {loading ? (
@@ -140,7 +141,7 @@ export default function HubScreen({ navigation }) {
           {tab === 'communities' ? (
             <Text style={styles.note}>Linked group members receive community announcements. Group access is managed separately.</Text>
           ) : (
-            <Text style={styles.note}>Channels are broadcast-only: only admins post, followers react.</Text>
+            <Text style={styles.note}>Admins post announcements. Followers can react.</Text>
           )}
           {list.map((item) => {
             const isChannel = tab === 'channels';
@@ -149,13 +150,13 @@ export default function HubScreen({ navigation }) {
               <Pressable
                 key={String(item._id)}
                 onPress={() => navigation.navigate(isChannel ? 'ChannelDetail' : 'CommunityDetail', isChannel ? { channelId: item._id, channel: item } : { communityId: item._id, community: item })}
-                style={({ pressed }) => [styles.row, pressed && { backgroundColor: 'rgba(255,255,255,0.04)' }]}
+                style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.input }]}
               >
                 {item.avatar ? (
                   <Avatar uri={item.avatar} name={item.name} size={54} />
                 ) : (
                   <View style={styles.iconBox}>
-                    <Ionicons name={isChannel ? 'megaphone' : 'people'} size={24} color={colors.accent} />
+                    <Ionicons name={isChannel ? 'megaphone-outline' : 'people-outline'} size={24} color={colors.accent} />
                   </View>
                 )}
                 <View style={{ flex: 1, marginLeft: 12 }}>
@@ -198,24 +199,25 @@ export default function HubScreen({ navigation }) {
 
 const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
+  invite: { flexDirection:'row', gap:9, backgroundColor:colors.accentSoft, padding:13, marginHorizontal:16, marginBottom:14, alignItems:'center', justifyContent:'center', borderRadius:14 },
   tabs: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, marginBottom: 8 },
-  tab: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 999, marginRight: 8, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  tabOn: { backgroundColor: colors.accent, borderColor: colors.accent },
+  tab: { flex:1, alignItems:"center", justifyContent:"center", minHeight:42, borderRadius:14, marginRight:8, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  tabOn: { backgroundColor: colors.accentFill, borderColor: colors.accent },
   tabText: { color: colors.textSecondary, fontSize: 14, ...systemType.semibold },
   tabTextOn: { color: '#FFFFFF' },
-  addBtn: { marginLeft: 'auto', width: 40, height: 40, borderRadius: 20, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  addBtn: { marginLeft: 'auto', width: 40, height: 40, borderRadius: 20, backgroundColor: colors.accentFill, alignItems: 'center', justifyContent: 'center' },
   createCard: { backgroundColor: colors.surface, marginHorizontal: 16, marginBottom: 12, borderRadius: 18, padding: 16, borderWidth: 1, borderColor: colors.border },
   createTitle: { color: colors.text, fontSize: 16, ...systemType.bold, marginBottom: 10 },
   input: { color: colors.text, fontSize: 15, backgroundColor: colors.input, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, borderColor: colors.border, marginBottom: 10 },
   hint: { color: colors.textMuted, fontSize: 13, marginBottom: 10, lineHeight: 18 },
-  createBtn: { backgroundColor: colors.accent, borderRadius: 12, paddingVertical: 12, alignItems: 'center' },
+  createBtn: { backgroundColor: colors.accentFill, borderRadius: 12, paddingVertical: 12, alignItems: 'center' },
   createBtnText: { color: '#FFFFFF', fontSize: 15, ...systemType.bold },
   note: { color: colors.textMuted, fontSize: 13, marginHorizontal: 20, marginBottom: 8, lineHeight: 18 },
-  row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 10 },
+  row: { marginHorizontal:16, marginVertical:5, borderRadius:18, backgroundColor:colors.surface, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 14 },
   iconBox: { width: 54, height: 54, borderRadius: 27, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   name: { color: colors.text, fontSize: 16, ...systemType.bold },
   sub: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
-  followBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.accent, marginLeft: 10 },
+  followBtn: { paddingHorizontal: 10, paddingVertical: 10, borderRadius: 13, backgroundColor: colors.accentFill, marginLeft: 10 },
   followBtnOn: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   followText: { color: '#FFFFFF', fontSize: 13, ...systemType.bold },
   followTextOn: { color: colors.textSecondary },

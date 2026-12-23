@@ -1,11 +1,10 @@
 import ChatTimer from '../components/ChatTimer';
 import { systemType } from '../systemType';
-import { viewerParams } from '../utils/chatGallery';
+import SharedMedia from '../components/SharedMedia';
 import React, { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Dimensions, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
-import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { createThemeStyles } from '../context/ThemeContext';
 import { api, uploadFile } from '../api/client';
@@ -19,7 +18,6 @@ import ActionSheet from '../components/ActionSheet';
 import { captureFromCamera, pickFromLibrary } from '../utils/pickers';
 import { formatDayLabel } from '../utils/format';
 
-const TILE = (Dimensions.get('window').width - 32 - 12) / 3;
 
 export default function GroupInfoScreen({ route, navigation }) {
   const { colors, raised, styles } = useStyles();
@@ -261,30 +259,7 @@ export default function GroupInfoScreen({ route, navigation }) {
           ) : null}
         </View>
 
-        <View style={[styles.card, raised]}>
-          <Text style={styles.cardLabel}>Media ({media.length})</Text>
-          {media.length ? (
-            <View style={styles.grid}>
-              {media.map((m) => (
-                <Pressable key={m._id} onPress={() => navigation.navigate('MediaViewer', viewerParams(m, media, conversationId))} style={styles.tile}>
-                  <Image
-                    source={{ uri: m.type === 'video' ? m.media?.thumbnail : m.media?.url }}
-                    style={StyleSheet.absoluteFill}
-                    contentFit="cover"
-                    cachePolicy="memory-disk"
-                  />
-                  {m.type === 'video' ? (
-                    <View style={styles.tileIcon}>
-                      <Ionicons name="play" size={16} color="#FFFFFF" />
-                    </View>
-                  ) : null}
-                </Pressable>
-              ))}
-            </View>
-          ) : (
-            <Text style={styles.cardText}>No photos or videos shared yet.</Text>
-          )}
-        </View>
+        <SharedMedia media={media} conversationId={conversationId} navigation={navigation} />
 
         <View style={[styles.card, raised, { paddingHorizontal: 0, paddingBottom: 6 }]}>
           <Text style={[styles.cardLabel, { paddingHorizontal: 16 }]}>
@@ -390,7 +365,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -412,11 +387,8 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   permHint: { color: colors.textMuted, fontSize: 13, marginTop: 4, lineHeight: 18 },
   cardText: { color: colors.text, fontSize: 15, lineHeight: 21 },
   created: { color: colors.textMuted, fontSize: 12, marginTop: 10 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -2 },
-  tile: { width: TILE - 8, height: TILE - 8, margin: 2, borderRadius: 8, overflow: 'hidden', backgroundColor: colors.input },
-  tileIcon: { position: 'absolute', right: 4, bottom: 4, backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: 10, padding: 2 },
   memberRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8 },
-  addIcon: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' },
+  addIcon: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.accentFill, alignItems: 'center', justifyContent: 'center' },
   memberName: { color: colors.text, fontSize: 16, ...systemType.semibold },
   memberAbout: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
   adminTag: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: colors.accentSoft, borderWidth: 1, borderColor: 'rgba(232,71,63,0.35)' },

@@ -125,7 +125,7 @@ export default function WallpaperScreen({ navigation }) {
           })}
         </ScrollView>
         <Pressable onPress={pickPhoto} style={styles.row}>
-          <Ionicons name="images" size={21} color={colors.accent} />
+          <Ionicons name="images-outline" size={21} color={colors.accent} />
           <Text style={styles.rowText}>Choose from gallery</Text>
           <Ionicons name={wallpaper && !/^(color|preset):/.test(wallpaper) ? 'checkmark-circle' : 'chevron-forward'} size={20} color={colors.accent} />
         </Pressable>
@@ -159,5 +159,5 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   swatch: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.borderStrong },
   selected: { borderWidth: 2, borderColor: colors.accent },
   footer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, borderTopWidth: 1, borderColor: colors.border },
-  save: { backgroundColor: colors.accent, paddingVertical: 13, paddingHorizontal: 24, borderRadius: 24 },
+  save: { backgroundColor: colors.accentFill, paddingVertical: 13, paddingHorizontal: 24, borderRadius: 14 },
 }));

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { api } from '../api/client';
 import { createThemeStyles } from '../context/ThemeContext';
 import { useSocketEvent } from '../context/SocketContext';
@@ -20,13 +21,16 @@ export default function ChatTimer({ conversation, editable=true }) {
     finally{setBusy(false);}
   }
   return <View style={{padding:16,gap:10,marginHorizontal:16,marginBottom:14,backgroundColor:colors.surface,borderRadius:18}}>
-    <Text style={{fontWeight:'700',fontSize:16,color:colors.text}}>Disappearing messages</Text>
-    <Text style={{color:colors.textSecondary,fontSize:13}}>Applies to new messages for everyone, including pins and stars.{editable?'':' Only admins can change this.'}</Text>
+    <View style={{flexDirection:'row',alignItems:'center',gap:9}}>
+      <Ionicons name="timer-outline" color={colors.textSecondary} size={20}/>
+      <Text style={{flex:1,fontWeight:'600',fontSize:16,color:colors.text}}>Disappearing messages</Text>
+    </View>
+    <Text style={{color:colors.textSecondary,fontSize:13,lineHeight:19}}>Applies to new messages for everyone, including pins and stars.{editable?'':' Only admins can change this.'}</Text>
     <View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>
       {choices.map(([value,name])=><Pressable key={value} disabled={!editable||busy} onPress={()=>change(value)}
         accessibilityRole="button" accessibilityState={{selected:value===timer}}
-        style={{paddingHorizontal:10,paddingVertical:11,borderRadius:14,backgroundColor:timer===value?colors.accent:colors.input}}>
-        <Text style={{color:timer===value?'white':colors.text,fontSize:13}}>{name}</Text>
+        style={{flexGrow:1,alignItems:'center',paddingHorizontal:7,paddingVertical:12,borderRadius:12,backgroundColor:timer===value?colors.accentSoft:colors.input}}>
+        <Text style={{color:timer===value?colors.accent:colors.textSecondary,fontSize:13,fontWeight:'600'}}>{name}</Text>
       </Pressable>)}
     </View>
   </View>;

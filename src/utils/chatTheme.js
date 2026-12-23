@@ -9,7 +9,7 @@ export const wallpapers = {
 
 // Keep incoming text readable in both light and dark mode.
 export function bubbleColor(value, mine, { colors, isDark }) {
-  if (!value) return mine ? colors.accent : colors.raised;
+  if (!value) return mine ? (colors.accentFill || colors.accent) : colors.raised;
   if (mine || isDark) return value;
   return '#' + value.slice(1).match(/../g)
     .map(channel => Math.round(204 + parseInt(channel, 16) * 0.2).toString(16)).join('');

@@ -18,7 +18,7 @@ import { sortConversations, filterChats } from '../utils/chatPreferences';
 import { configureChatTone, supportsChatTone, messageTray } from '../utils/notifications';
 
 export default function ChatsScreen({ navigation }) {
-  const { colors, raised, styles } = useStyles();
+  const { colors, styles } = useStyles();
   const { user } = useAuth();
   const { typing, seedPresence, activeConversationId, connected, outbox } = useSocket();
   const queued = React.useSyncExternalStore(outbox.subscribe, outbox.snapshot);
@@ -248,34 +248,34 @@ export default function ChatsScreen({ navigation }) {
     <SafeAreaView style={styles.safe} edges={['top']}>
       <View style={styles.header}>
         <Pressable onPress={() => navigation.navigate('Settings')} accessibilityLabel="Your profile">
-          <Avatar uri={user?.avatar} name={user?.name} size={46} />
+          <Avatar uri={user?.avatar} name={user?.name} size={42} />
         </Pressable>
-        <Text style={styles.title}>Chats</Text>
+        <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit>Chats</Text>
         <RoundButton
           icon="megaphone-outline"
-          size={42}
+          size={40}
           iconSize={20}
           onPress={() => navigation.navigate('Hub')}
           accessibilityLabel="Channels and communities"
-          style={{ marginRight: 10 }}
+          style={{ marginRight: 6 }}
         />
         <RoundButton
           icon="people-outline"
-          size={42}
+          size={40}
           iconSize={20}
           onPress={() => navigation.navigate('NewGroup')}
           accessibilityLabel="New group"
-          style={{ marginRight: 10 }}
+          style={{ marginRight: 6 }}
         />
-        <RoundButton icon="add" filled size={42} iconSize={26} onPress={() => navigation.navigate('NewChat')} accessibilityLabel="New chat" />
+        <RoundButton icon="add" filled size={40} iconSize={26} onPress={() => navigation.navigate('NewChat')} accessibilityLabel="New chat" />
       </View>
 
-      <View style={[styles.search, raised]}>
+      <View style={styles.search}>
         <Ionicons name="search" size={18} color={colors.textMuted} />
         <TextInput
           value={query}
           onChangeText={setQuery}
-          placeholder="Search chats by name, email or phone"
+          placeholder="Search name, email or phone"
           autoCapitalize="none"
           autoCorrect={false}
           placeholderTextColor={colors.textMuted}
@@ -384,42 +384,42 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     paddingTop: 8,
     paddingBottom: 16,
   },
-  title: { flex: 1, color: colors.text, fontSize: 30, ...systemType.bold, marginLeft: 14 },
+  title: { flex: 1, color: colors.text, fontSize: 28, letterSpacing:-0.7, ...systemType.bold, marginLeft: 10 },
   search: {
     flexDirection: 'row',
     alignItems: 'center',
     marginHorizontal: 18,
     marginBottom: 10,
-    height: 48,
-    borderRadius: 24,
+    minHeight: 46,
+    borderRadius: 15,
     backgroundColor: colors.input,
     paddingHorizontal: 18,
     borderWidth: 1,
     borderColor: colors.border,
   },
   searchInput: { flex: 1, color: colors.text, fontSize: 15, marginLeft: 10, paddingVertical: 0 },
-  filterRow: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 14, paddingBottom: 6 },
+  filterRow: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 16, paddingBottom: 8 },
   chip: {
-    minHeight: 31,
+    minHeight: 36,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 9,
+    paddingHorizontal: 13,
     borderRadius: 999,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
   },
-  chipOn: { backgroundColor: colors.accent, borderColor: colors.accent },
-  chipText: { color: colors.textSecondary, fontSize: 12, ...systemType.semibold },
-  chipTextOn: { color: '#FFFFFF' },
+  chipOn: { backgroundColor: colors.accentSoft, borderColor:'transparent' },
+  chipText: { color: colors.textSecondary, fontSize: 13, ...systemType.semibold },
+  chipTextOn: { color: colors.accent },
   banner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 6 },
   bannerText: { color: colors.textMuted, fontSize: 13, marginLeft: 8 },
   empty: { alignItems: 'center', paddingTop: 60, paddingHorizontal: 32 },
   emptyIcon: {
-    width: 84,
-    height: 84,
-    borderRadius: 42,
-    backgroundColor: colors.surface,
+    width: 76,
+    height: 76,
+    borderRadius: 26,
+    backgroundColor: colors.accentSoft,
     borderWidth: 1,
     borderColor: colors.border,
     alignItems: 'center',

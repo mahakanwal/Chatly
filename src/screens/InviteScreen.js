@@ -6,6 +6,7 @@ import * as Clipboard from 'expo-clipboard';
 import { api } from '../api/client';
 import { useSocketEvent } from '../context/SocketContext';
 import { createThemeStyles } from '../context/ThemeContext';
+import { Ionicons } from '@expo/vector-icons';
 import ScreenHeader from '../components/ScreenHeader';
 import PrimaryButton from '../components/PrimaryButton';
 import { parseInvite } from '../utils/links';
@@ -74,14 +75,17 @@ export default function InviteScreen({route,navigation}) {
       </>}
       {id && info && <>
         <Text style={title}>{type==='group'?'Invite students':'Share channel'}</Text>
-        <Text selectable style={{...sub,color:colors.accent}}>{info.link}</Text>
+        <View style={{flexDirection:'row',alignItems:'center',gap:12,padding:16,borderRadius:16,backgroundColor:colors.surface}}>
+          <Ionicons name="link-outline" color={colors.accent} size={23}/>
+          <Text selectable style={{...sub,flex:1,color:colors.accent}}>{info.link}</Text>
+        </View>
         <PrimaryButton title="Share link" onPress={()=>run(()=>Share.share({message:info.link}))}/>
         <PrimaryButton title="Copy link" variant="secondary" onPress={()=>run(async()=>{
           await Clipboard.setStringAsync(info.link); Alert.alert('Link copied');
         })}/>
         {type==='group' && <>
-          <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
-            <View style={{flex:1}}>
+          <View style={{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:colors.surface,borderRadius:16,padding:16}}>
+            <View style={{flex:1,gap:6}}>
               <Text style={title}>Approve new members</Text>
               <Text style={sub}>{info.joinApproval?'Admins review each request.':'Anyone with this link can join directly.'}</Text>
             </View>

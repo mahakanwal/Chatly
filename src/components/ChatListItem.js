@@ -37,7 +37,7 @@ function ChatListItem({ conversation, myId, isTyping, onPress, onLongPress }) {
           </View>
         ) : null}
         {icon ? <Ionicons name={icon} size={13} color={colors.textMuted} style={{ marginRight: 4 }} /> : null}
-        <Text style={[styles.preview, hasUnread && { color: colors.textSecondary }, isSystem && { fontStyle: 'italic' }]} numberOfLines={1}>
+        <Text style={[styles.preview, hasUnread && { color: colors.text, fontWeight:'500' }, isSystem && { fontStyle: 'italic' }]} numberOfLines={1}>
           {prefix ? `${prefix}: ` : ''}
           {messagePreview(lastMessage)}
         </Text>
@@ -54,7 +54,7 @@ function ChatListItem({ conversation, myId, isTyping, onPress, onLongPress }) {
   const hold = onLongPress ? () => onLongPress(conversation) : undefined;
   return (
     <View style={styles.row}>
-      <ContactAvatar peer={peer} isGroup={isGroup} blocked={conversation.blockedByMe} size={60}
+      <ContactAvatar peer={peer} isGroup={isGroup} blocked={conversation.blockedByMe} size={54}
         onFallback={onPress} onLongPress={hold} />
       <Pressable onPress={onPress} onLongPress={hold}
         style={({ pressed }) => [styles.body, pressed && { backgroundColor: colors.input }]}
@@ -93,14 +93,14 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingLeft: 16,
-    paddingVertical: 8,
+    paddingVertical: 2,
   },
   body: {
     flex: 1,
-    paddingLeft: 16,
-    paddingRight: 18,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
+    marginLeft: 12,
+    paddingRight: 16,
+    paddingVertical: 15,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.divider,
   },
   topLine: {
@@ -111,14 +111,14 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   name: {
     flex: 1,
     color: colors.text,
-    fontSize: 17,
+    fontSize: 16,
     ...systemType.bold,
     marginRight: 8,
-    letterSpacing: 0.1,
+    letterSpacing: -0.15,
   },
   time: {
     color: colors.textMuted,
-    fontSize: 13,
+    fontSize: 12,
   },
   bottomLine: {
     flexDirection: 'row',
@@ -135,11 +135,11 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     fontSize: 14,
   },
   badge: {
-    minWidth: 24,
+    minWidth: 20,
     height: 20,
     borderRadius: 10,
     paddingHorizontal: 6,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
     alignItems: 'center',
     justifyContent: 'center',
     marginLeft: 8,
@@ -156,7 +156,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     backgroundColor: colors.accentSoft,
     marginLeft: 8,
     borderWidth: 1,
-    borderColor: 'rgba(232,71,63,0.35)',
+    borderColor: colors.accentSoft,
   },
   aiBadgeText: {
     color: colors.accent,

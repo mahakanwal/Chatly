@@ -265,7 +265,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginHorizontal: 12,
   },
-  smallBtnOn: { backgroundColor: colors.accent },
+  smallBtnOn: { backgroundColor: colors.accentFill },
   actions: { flexDirection: 'row', alignItems: 'center' },
   incomingCol: { alignItems: 'center', marginHorizontal: 30 },
   actionLabel: { color: 'rgba(255,255,255,0.65)', fontSize: 12, marginTop: 8 },

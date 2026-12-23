@@ -33,7 +33,7 @@ export default function ActionSheet({ visible, title, options = [], onClose }) {
               >
                 {opt.icon ? (
                   <View style={[styles.iconWrap, opt.destructive && { backgroundColor: 'rgba(255,90,82,0.12)' }]}>
-                    <Ionicons name={opt.icon} size={20} color={opt.destructive ? colors.danger : colors.accent} />
+                    <Ionicons name={opt.icon} size={20} color={opt.destructive ? colors.danger : colors.textSecondary} />
                   </View>
                 ) : null}
                 <Text style={[styles.label, opt.destructive && { color: colors.danger }]}>{opt.label}</Text>
@@ -55,10 +55,10 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   sheet: {
     maxHeight: '90%',
     backgroundColor: colors.surface,
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
-    paddingTop: 8,
-    paddingHorizontal: 8,
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
+    paddingTop: 12,
+    paddingHorizontal: 10,
     borderWidth: 1,
     borderColor: colors.border,
   },
@@ -71,8 +71,8 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     marginBottom: 8,
   },
   title: {
-    color: colors.textMuted,
-    fontSize: 13,
+    color: colors.text,
+    fontSize: 18,
     ...systemType.semibold,
     paddingHorizontal: 12,
     paddingVertical: 8,
@@ -80,15 +80,15 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 12,
+    paddingVertical: 8,
     paddingHorizontal: 12,
     borderRadius: radius.md,
   },
   iconWrap: {
     width: 38,
     height: 38,
-    borderRadius: 19,
-    backgroundColor: colors.accentSoft,
+    borderRadius: 12,
+    backgroundColor: colors.input,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 14,

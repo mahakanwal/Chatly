@@ -83,8 +83,8 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   search: {
     flexDirection: 'row',
     alignItems: 'center',
-    height: 48,
-    borderRadius: 24,
+    minHeight: 46,
+    borderRadius: 15,
     backgroundColor: colors.input,
     marginHorizontal: 16,
     marginBottom: 8,

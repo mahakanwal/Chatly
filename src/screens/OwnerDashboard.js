@@ -20,7 +20,7 @@ export default function OwnerDashboard({ colors }) {
   const [open, setOpen] = useState(false);
   return <>
     <Pressable accessibilityRole="button" onPress={() => setOpen(true)}
-      style={{ backgroundColor: colors.accent, borderRadius: 16, padding: 16, marginHorizontal: 16, marginTop: 18, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+      style={{ backgroundColor: colors.accentFill, borderRadius: 16, padding: 16, marginHorizontal: 16, marginTop: 18, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
       <Ionicons name="shield-checkmark-outline" color="white" size={26} />
       <View style={{ flex: 1 }}>
         <Text style={{ color: 'white', fontSize: 17, ...systemType.bold }}>Admin dashboard</Text>

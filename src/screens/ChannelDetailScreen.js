@@ -10,6 +10,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { createThemeStyles } from '../context/ThemeContext';
 import { api, uploadFile } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import RoundButton from '../components/RoundButton';
 import ScreenHeader from '../components/ScreenHeader';
 import Avatar from '../components/Avatar';
 import PrimaryButton from '../components/PrimaryButton';
@@ -183,8 +184,15 @@ export default function ChannelDetailScreen({ route, navigation }) {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <ScreenHeader title={title} onBack={() => navigation.goBack()} />
-      <View style={{flexDirection:'row',alignItems:'center',paddingHorizontal:16,paddingVertical:8,gap:10}}>
+      <ScreenHeader title={title} onBack={() => navigation.goBack()} right={isChannel && !status ? (
+        <View style={{ flexDirection:'row', gap:6 }}>
+          <RoundButton icon="aperture-outline" size={40} accessibilityLabel="Channel status"
+            onPress={()=>navigation.push('ChannelDetail',{channelId,status:true})} />
+          <RoundButton icon="share-social-outline" size={40} accessibilityLabel="Share channel link"
+            onPress={()=>navigation.navigate('Invite',{id:channelId,type:'channel'})} />
+        </View>
+      ) : null} />
+      <View style={styles.identity}>
         <Pressable onPress={isChannel && channel.isAdmin ? changeAvatar : undefined}>
           <Avatar uri={channel.avatar} name={channel.name} size={46}/>
         </Pressable>
@@ -192,15 +200,11 @@ export default function ChannelDetailScreen({ route, navigation }) {
           <Text numberOfLines={1} style={styles.author}>{channel.name}</Text>
           <Text numberOfLines={1} style={styles.sub}>{isChannel ? channel.followerCount+' followers' : 'Only admins can post'}</Text>
         </View>
-        {isChannel && !status && <>
-          <Pressable onPress={()=>navigation.push('ChannelDetail',{channelId,status:true})} accessibilityLabel="Channel status" style={{padding:7}}>
-            <Ionicons name="aperture-outline" size={23} color={colors.accent}/>
+        {isChannel && !status && !channel.isOwner && (
+          <Pressable accessibilityRole="button" onPress={toggleFollow} style={styles.followAction}>
+            <Text style={{color:colors.accent,fontWeight:'600'}}>{channel.isFollowing?'Following':'Follow'}</Text>
           </Pressable>
-          <Pressable onPress={()=>navigation.navigate('Invite',{id:channelId,type:'channel'})} accessibilityLabel="Share channel link" style={{padding:7}}>
-            <Ionicons name="share-social-outline" size={23} color={colors.accent}/>
-          </Pressable>
-          {!channel.isOwner && <Pressable onPress={toggleFollow}><Text style={{color:colors.accent}}>{channel.isFollowing?'Following':'Follow'}</Text></Pressable>}
-        </>}
+        )}
       </View>
       {!status && !!channel.description && <Text numberOfLines={2} style={[styles.desc,{marginHorizontal:16}]}>{channel.description}</Text>}
       {channel.isAdmin ? (
@@ -312,7 +316,9 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   name: { color: colors.text, fontSize: 21, ...systemType.bold, marginTop: 12, textAlign: 'center' },
   sub: { color: colors.textSecondary, fontSize: 13, marginTop: 4 },
   desc: { color: colors.textSecondary, fontSize: 14, marginTop: 8, textAlign: 'center', lineHeight: 20 },
-  followBtn: { marginTop: 12, paddingHorizontal: 20, paddingVertical: 9, borderRadius: 999, backgroundColor: colors.accent },
+  identity: {flexDirection:'row', alignItems:'center', paddingHorizontal:16, paddingVertical:10, gap:10},
+  followAction: {padding:11, borderRadius:14, backgroundColor:colors.accentSoft},
+  followBtn: { marginTop: 12, paddingHorizontal: 20, paddingVertical: 9, borderRadius: 999, backgroundColor: colors.accentFill },
   followBtnOn: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   followText: { color: '#FFFFFF', fontSize: 14, ...systemType.bold },
   followTextOn: { color: colors.textSecondary },
@@ -321,7 +327,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   photoName: { color: colors.textMuted, fontSize: 13, marginTop: 4 },
   composerRow: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
   attachBtn: { padding: 6, marginRight: 6 },
-  postBtn: { marginLeft: 'auto', backgroundColor: colors.accent, borderRadius: 999, paddingHorizontal: 20, paddingVertical: 9 },
+  postBtn: { marginLeft: 'auto', backgroundColor: colors.accentFill, borderRadius: 999, paddingHorizontal: 20, paddingVertical: 9 },
   postBtnText: { color: '#FFFFFF', ...systemType.bold, fontSize: 14 },
   post: { backgroundColor: colors.surface, marginHorizontal: 16, marginBottom: 12, borderRadius: 18, padding: 14, borderWidth: 1, borderColor: colors.border },
   postHead: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },

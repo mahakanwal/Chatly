@@ -550,7 +550,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     width: 46,
     height: 46,
     borderRadius: 23,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.accentFill,
     alignItems: 'center',
     justifyContent: 'center',
     marginLeft: 10,

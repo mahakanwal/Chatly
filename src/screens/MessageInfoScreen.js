@@ -72,12 +72,17 @@ export default function MessageInfoScreen({route,navigation}) {
         {info.isGroup ? <Text style={bold}>{seen.length} of {rows.length} seen</Text> :
           <Text style={bold}>{rows[0]?.deliveredAt?'Delivered '+format(rows[0].deliveredAt):
             rows[0]?.delivered?'Delivered':'Waiting for delivery'}</Text>}
+        {info.isGroup && rows.length>0 && (
+          <View style={{height:5,backgroundColor:colors.raisedHigh,borderRadius:3,marginVertical:5}}>
+            <View style={{height:5,backgroundColor:colors.seen,borderRadius:3,width:100*seen.length/rows.length+'%'}}/>
+          </View>
+        )}
         {info.legacy && <Text style={muted}>Older message. The recipient list is estimated from current membership and saved reads.</Text>}
       </View>}
       ListEmptyComponent={loading ? <ActivityIndicator color={colors.accent}/> :
         <Text style={muted}>{error ? error+' Pull down to retry.' : 'No recipients'}</Text>}
       renderSectionHeader={({section})=><View style={{flexDirection:'row',alignItems:'center',gap:8,marginTop:24,marginBottom:10}}>
-        <Ionicons name={section.icon} size={21} color={section.data===seen?'#279bd6':colors.textSecondary}/>
+        <Ionicons name={section.icon} size={21} color={section.data===seen?colors.seen:colors.textSecondary}/>
         <Text style={bold}>{section.title}{info?.isGroup?' ('+section.data.length+')':''}</Text>
       </View>}
       renderItem={({item})=><View style={{flexDirection:'row',alignItems:'center',gap:12,padding:14,

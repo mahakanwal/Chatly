@@ -1,11 +1,9 @@
 import ChatTimer from '../components/ChatTimer';
 import { systemType } from '../systemType';
-import { viewerParams } from '../utils/chatGallery';
+import SharedMedia from '../components/SharedMedia';
 import React, { useEffect, useState } from 'react';
-import { Alert, Dimensions, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Image } from 'expo-image';
-import { Ionicons } from '@expo/vector-icons';
 import { createThemeStyles } from '../context/ThemeContext';
 import { api } from '../api/client';
 import { useSocket } from '../context/SocketContext';
@@ -16,7 +14,6 @@ import ClearChatButton from '../components/ClearChatButton';
 import PrimaryButton from '../components/PrimaryButton';
 import { formatLastSeen } from '../utils/format';
 
-const TILE = (Dimensions.get('window').width - 32 - 12) / 3;
 
 export default function ContactInfoScreen({ route, navigation }) {
   const { colors, raised, styles } = useStyles();
@@ -113,34 +110,7 @@ export default function ContactInfoScreen({ route, navigation }) {
           <Text style={styles.cardText}>{peer.about || 'Available'}</Text>
         </View>
 
-        <View style={[styles.card, raised]}>
-          <Text style={styles.cardLabel}>Media ({media.length})</Text>
-          {media.length ? (
-            <View style={styles.grid}>
-              {media.map((m) => (
-                <Pressable
-                  key={m._id}
-                  onPress={() => navigation.navigate('MediaViewer', viewerParams(m, media, conversationId))}
-                  style={styles.tile}
-                >
-                  <Image
-                    source={{ uri: m.type === 'video' ? m.media?.thumbnail : m.media?.url }}
-                    style={StyleSheet.absoluteFill}
-                    contentFit="cover"
-                    cachePolicy="memory-disk"
-                  />
-                  {m.type === 'video' ? (
-                    <View style={styles.tileIcon}>
-                      <Ionicons name="play" size={16} color="#FFFFFF" />
-                    </View>
-                  ) : null}
-                </Pressable>
-              ))}
-            </View>
-          ) : (
-            <Text style={styles.cardText}>No photos or videos shared yet.</Text>
-          )}
-        </View>
+        <SharedMedia media={media} conversationId={conversationId} navigation={navigation} />
 
         {!isAI && !blocked && !peer.isDeleted && <ChatTimer conversation={conversation}/>}
         <PrimaryButton title="Starred messages" variant="secondary" style={{marginHorizontal:16}}
@@ -180,14 +150,4 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   },
   cardLabel: { color: colors.textMuted, fontSize: 13, ...systemType.semibold, marginBottom: 8 },
   cardText: { color: colors.text, fontSize: 15, lineHeight: 21 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -2 },
-  tile: { width: TILE - 8, height: TILE - 8, margin: 2, borderRadius: 8, overflow: 'hidden', backgroundColor: colors.input },
-  tileIcon: {
-    position: 'absolute',
-    right: 4,
-    bottom: 4,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    borderRadius: 10,
-    padding: 2,
-  },
 }));

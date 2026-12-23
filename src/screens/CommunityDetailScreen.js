@@ -267,7 +267,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   groupRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8 },
   groupName: { color: colors.text, fontSize: 16, ...systemType.semibold },
   groupSub: { color: colors.textMuted, fontSize: 13, marginTop: 2 },
-  openBtn: { backgroundColor: colors.accent, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8 },
+  openBtn: { backgroundColor: colors.accentFill, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8 },
   openText: { color: '#FFFFFF', fontSize: 13, ...systemType.bold },
   memberRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8 },
   memberName: { color: colors.text, fontSize: 16, ...systemType.semibold },
