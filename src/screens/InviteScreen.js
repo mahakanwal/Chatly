@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { Alert, Pressable, ScrollView, Share, Switch, Text, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import * as Clipboard from 'expo-clipboard';
 import { api } from '../api/client';
@@ -13,7 +13,14 @@ import { parseInvite } from '../utils/links';
 
 export default function InviteScreen({route,navigation}) {
   const {type,id,code} = route.params || {};
-  const {colors} = useStyles();
+  const {colors,styles} = useStyles();
+  const insets = useSafeAreaInsets();
+  const [copied,setCopied] = useState(null);
+  React.useEffect(()=>{
+    if (!copied) return;
+    const timer = setTimeout(()=>setCopied(null),1800);
+    return ()=>clearTimeout(timer);
+  },[copied]);
   const [input,setInput] = useState(code || '');
   const [info,setInfo] = useState(null);
   const [requests,setRequests] = useState([]);
@@ -81,7 +88,12 @@ export default function InviteScreen({route,navigation}) {
         </View>
         <PrimaryButton title="Share link" onPress={()=>run(()=>Share.share({message:info.link}))}/>
         <PrimaryButton title="Copy link" variant="secondary" onPress={()=>run(async()=>{
-          await Clipboard.setStringAsync(info.link); Alert.alert('Link copied');
+          setCopied(null);
+          const success = await Clipboard.setStringAsync(info.link);
+          if (success === false) {
+            throw new Error('Could not copy link. Please try again.');
+          }
+          setCopied({link:info.link});
         })}/>
         {type==='group' && <>
           <View style={{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:colors.surface,borderRadius:16,padding:16}}>
@@ -104,6 +116,20 @@ export default function InviteScreen({route,navigation}) {
         </>}
       </>}
     </ScrollView>
+    {copied && copied.link === info?.link && (
+      <View pointerEvents="none" accessibilityLiveRegion="polite"
+        style={[styles.toast,{bottom:insets.bottom+20}]}>
+        <Ionicons name="checkmark-circle" size={18} color={colors.success} />
+        <Text style={styles.toastText}>Link copied</Text>
+      </View>
+    )}
   </SafeAreaView>;
 }
-const useStyles=createThemeStyles(()=>({}));
+const useStyles=createThemeStyles(({colors,raisedSoft})=>({
+  toast: {
+    ...raisedSoft, position:'absolute', alignSelf:'center', flexDirection:'row',
+    alignItems:'center', gap:7, paddingVertical:10, paddingHorizontal:16,
+    borderRadius:24, backgroundColor:colors.raised, borderWidth:1, borderColor:colors.borderStrong,
+  },
+  toastText: {color:colors.text, fontSize:14, fontWeight:'600'},
+}));
