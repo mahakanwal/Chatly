@@ -1,3 +1,4 @@
+import ChatTimer from '../components/ChatTimer';
 import { systemType } from '../systemType';
 import { viewerParams } from '../utils/chatGallery';
 import React, { useEffect, useState } from 'react';
@@ -141,6 +142,7 @@ export default function ContactInfoScreen({ route, navigation }) {
           )}
         </View>
 
+        {!isAI && !blocked && !peer.isDeleted && <ChatTimer conversation={conversation}/>}
         <PrimaryButton title="Starred messages" variant="secondary" style={{marginHorizontal:16}}
           onPress={() => navigation.navigate('StarredMessages', { conversationId })} />
         <ClearChatButton conversationId={conversationId} navigation={navigation} disabled={busy} />

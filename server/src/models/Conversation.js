@@ -8,6 +8,7 @@ const conversationSchema = new Schema(
     pairKey: { type: String, unique: true, index: true },
     isAI: { type: Boolean, default: false },
     lastMessage: { type: Types.ObjectId, ref: 'Message', default: null },
+    disappearSeconds: { type:Number, default:0, enum:[0,86400,604800,7776000] },
     pinnedMessage: { type: Types.ObjectId, ref: 'Message', default: null },
     lastMessageAt: { type: Date, default: Date.now, index: true },
     // userId -> date the user cleared this chat (messages before it are hidden for that user).

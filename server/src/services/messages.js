@@ -4,7 +4,7 @@ const User = require('../models/User');
 const { emitToUser, isOnline } = require('../realtime');
 const { sendPush } = require('./push');
 
-const REPLY_FIELDS = 'type text sender media deletedForEveryone viewOnce';
+const REPLY_FIELDS = 'type text sender media deletedForEveryone viewOnce expiresAt';
 
 function previewText(msg) {
   if (!msg) return '';
@@ -40,6 +40,7 @@ function serializeReply(reply) {
   }
   return {
     _id: reply._id,
+    expiresAt:reply.expiresAt,
     sender: reply.sender,
     type: reply.deletedForEveryone ? 'text' : reply.type,
     text: reply.deletedForEveryone ? 'This message was deleted' : reply.text,
@@ -76,6 +77,7 @@ function serialize(msg, viewerId) {
     } : {}),
     clientId: m.clientId,
     createdAt: m.createdAt,
+    expiresAt: m.expiresAt,
     deliveredAt: m.deliveredAt,
     seenAt: m.seenAt,
     readCount: Array.isArray(m.readBy) ? m.readBy.length : 0,
@@ -127,6 +129,7 @@ async function createAndDispatch({ conversation, sender, recipient, type = 'text
 
   const result = await saveMessage({
     conversation: conversation._id,
+    expiresAt: conversation.disappearSeconds ? new Date(now.getTime() + conversation.disappearSeconds * 1000) : undefined,
     sender: sender._id,
     recipient: recipient._id,
     type,
@@ -177,6 +180,7 @@ async function createGroupMessage({ conversation, sender, type = 'text', text = 
 
   const result = await saveMessage({
     conversation: conversation._id,
+    expiresAt: conversation.disappearSeconds ? new Date(now.getTime() + conversation.disappearSeconds * 1000) : undefined,
     sender: sender._id,
     recipient: null,
     type: system ? 'system' : type,

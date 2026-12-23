@@ -34,6 +34,7 @@ const messageSchema = new Schema(
     status: { type: String, enum: ['sent', 'delivered', 'seen'], default: 'sent', index: true },
     deliveredAt: Date,
     seenAt: Date,
+    expiresAt: { type:Date, expires:0 },
     deletedForEveryone: { type: Boolean, default: false },
     deletedFor: [{ type: Types.ObjectId, ref: 'User' }],
     starredBy: [{ type: Types.ObjectId, ref: 'User' }],
@@ -78,6 +79,10 @@ const messageSchema = new Schema(
   { timestamps: true }
 );
 
+// MongoDB's TTL monitor runs asynchronously. Hide expired content immediately.
+messageSchema.pre(['find','findOne','findOneAndUpdate','countDocuments'], function() {
+  this.and([{ $or:[{ expiresAt:null }, { expiresAt:{ $gt:new Date() } }] }]);
+});
 messageSchema.index({ conversation: 1, createdAt: -1 });
 messageSchema.index({ starredBy: 1, _id: -1 });
 messageSchema.index({ conversation: 1, createdAt: -1, _id: -1 });

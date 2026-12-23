@@ -7,7 +7,6 @@ const Community = require('../models/Community');
 const User = require('../models/User');
 const { createGroupMessage } = require('../services/messages');
 const { emitToUser } = require('../realtime');
-const communities = require('./communities');
 
 /**
  * Invite links for groups, channels and communities.
@@ -15,7 +14,6 @@ const communities = require('./communities');
  *   share link: <server>/join/<code>  -> small web page with an "Open in Chatly" button (chatly://join/<code>)
  * Anyone with the link can preview it and join. Admins can reset a link, which kills the old one.
  */
-const MAX_GROUP_MEMBERS = 256;
 const MAX_PENDING_REQUESTS = 200;
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
 const PREFIX = { group: 'G', channel: 'C', community: 'M' };
@@ -158,7 +156,6 @@ router.post('/:code/join', async (req, res) => {
 
   if (type === 'group') {
     if ((doc.participants || []).some((p) => String(p) === meStr)) return res.json({ type, id: doc._id, joined: false });
-    if ((doc.participants || []).length >= MAX_GROUP_MEMBERS) return res.status(400).json({ message: 'This group is full' });
 
     const name = req.user.name || req.user.username || 'Someone';
     if (doc.joinApproval !== false) {
@@ -188,9 +185,9 @@ router.post('/:code/join', async (req, res) => {
 
   const isMember = (doc.members || []).some((m) => String(m) === meStr);
   if (!isMember) {
+    doc.excluded.pull(me);
     doc.members.push(me);
     await doc.save();
-    await communities.addToGroups(doc, me);
   }
   return res.json({ type, id: doc._id, joined: !isMember });
 });
@@ -228,7 +225,6 @@ router.post('/group/:id/requests/:userId/approve', async (req, res) => {
   if (!doc) return;
   const uid = String(req.params.userId);
   if (!(doc.joinRequests || []).some((r) => String(r.user) === uid)) return res.status(404).json({ message: 'This request no longer exists' });
-  if ((doc.participants || []).length >= MAX_GROUP_MEMBERS) return res.status(400).json({ message: 'This group is full' });
   const person = await User.findById(uid).select('name username');
   if (!person) {
     doc.joinRequests = doc.joinRequests.filter((r) => String(r.user) !== uid);

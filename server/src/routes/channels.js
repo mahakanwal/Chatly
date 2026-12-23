@@ -30,6 +30,8 @@ function shapePost(post, me) {
   return {
     _id: post._id,
     channel: String(post.channel),
+    expiresAt:post.expiresAt,
+    seen:post.seenBy.some(id => String(id) === String(me._id)),
     author: post.author && post.author.toPublic ? post.author.toPublic() : post.author,
     type: post.type,
     text: post.text,
@@ -122,18 +124,79 @@ router.post('/:id/avatar', singleFile('file'), async (req, res) => {
   res.json({ channel: shapeChannel(ch, req.user) });
 });
 
+const Community = require('../models/Community');
+const Conversation = require('../models/Conversation');
+const { audience } = require('../services/audience');
+const { emitToUser } = require('../realtime');
+const { sendPush } = require('../services/push');
+
+async function feed(id, scope, user, adminOnly = false) {
+  if (!mongoose.isValidObjectId(id)) return null;
+  let doc, recipients;
+  if (scope === 'community') {
+    doc = await Community.findById(id).populate('groups','participants');
+    if (doc) recipients = audience(doc);
+  } else if (scope === 'group') {
+    doc = await Conversation.findOne({ _id:id, isGroup:true });
+    if (doc) recipients = doc.participants.map(String);
+  } else if (scope === 'channel') {
+    doc = await Channel.findById(id);
+    if (doc) recipients = doc.followers.map(String);
+  }
+  if (!doc) return null;
+  const admin = doc.admins.some(a => String(a) === String(user));
+  if (!admin && (adminOnly || (scope !== 'channel' && !recipients.includes(String(user))))) return null;
+  return { _id:doc._id, name:doc.name, recipients, admin };
+}
+
+async function broadcast(ch, post) {
+  const ids = ch.recipients.filter(id => id !== String(post.author._id));
+  const data = { feedId:String(ch._id), scope:post.scope, sender:String(post.author._id) };
+  for (const id of ids) emitToUser(id, 'feed:new', data);
+  if (post.scope !== 'community') return;
+  const users = User.find({_id:{$in:ids},notifyGroups:{$ne:false},isDeleted:{$ne:true}}).select('pushTokens').lean().cursor();
+  for await (const user of users) {
+    await sendPush(user, { title:ch.name, body:post.text?.slice(0,140) || 'New announcement', data });
+  }
+}
+
+async function accessiblePost(req, adminOnly = false) {
+  if (!mongoose.isValidObjectId(req.params.postId)) return null;
+  const post = await ChannelPost.findById(req.params.postId);
+  if (!post || (post.expiresAt && post.expiresAt <= new Date())) return null;
+  return await feed(post.channel, post.scope, req.user._id, adminOnly) ? post : null;
+}
+
+router.post('/posts/:postId/seen', async (req,res) => {
+  const post = await accessiblePost(req);
+  if (!post) return res.sendStatus(404);
+  if (String(post.author) !== String(req.user._id)) {
+    await ChannelPost.updateOne({_id:post._id},{$addToSet:{seenBy:req.user._id}});
+  }
+  res.json({ok:true});
+});
+
+router.get('/posts/:postId/viewers', async (req,res) => {
+  const post = await accessiblePost(req,true);
+  if (!post) return res.sendStatus(404);
+  const viewers = await User.find({_id:{$in:post.seenBy}}).select('name username').lean();
+  res.json({ viewers });
+});
 // GET /api/channels/:id/posts
 router.get('/:id/posts', async (req, res) => {
-  const ch = await loadChannel(req, res);
-  if (!ch) return;
-  const posts = await ChannelPost.find({ channel: ch._id }).sort({ createdAt: -1 }).limit(100).populate('author');
+  const scope = req.query.scope || 'channel';
+  const ch = await feed(req.params.id, scope, req.user._id);
+  if (!ch) return res.sendStatus(403);
+  const posts = await ChannelPost.find({ channel: ch._id, ...(scope === 'channel' ? {scope:{$nin:['group','community']}} : {scope}), expiresAt:req.query.status === 'true' ? {$gt:new Date()} : null }).sort({ createdAt: -1 }).limit(100).populate('author');
   res.json({ posts: posts.map((p) => shapePost(p, req.user)) });
 });
 
 // POST /api/channels/:id/posts { type, text, media } (admins only — broadcast)
 router.post('/:id/posts', async (req, res) => {
-  const ch = await loadChannel(req, res, { adminOnly: true });
-  if (!ch) return;
+  const scope = req.query.scope || 'channel';
+  const status = req.query.status === 'true';
+  const ch = await feed(req.params.id, scope, req.user._id,true);
+  if (!ch || (scope === 'group' && !status)) return res.status(403).json({message:'Only admins can post here.'});
   const type = ['text', 'image', 'video'].includes(req.body.type) ? req.body.type : 'text';
   const text = String(req.body.text || '').trim().slice(0, 4000);
   if (type === 'text' && !text) return res.status(400).json({ message: 'Write something first' });
@@ -153,8 +216,9 @@ router.post('/:id/posts', async (req, res) => {
       thumbnail: typeof m.thumbnail === 'string' ? m.thumbnail : '',
     };
   }
-  const post = await ChannelPost.create({ channel: ch._id, author: req.user._id, type, text, media });
+  const post = await ChannelPost.create({ scope, expiresAt:status ? new Date(Date.now()+86400000) : undefined, channel: ch._id, author: req.user._id, type, text, media });
   await post.populate('author');
+  broadcast(ch,post).catch(err=>console.warn('Broadcast failed',err.message));
   res.status(201).json({ post: shapePost(post, req.user) });
 });
 
@@ -163,7 +227,7 @@ router.post('/posts/:postId/react', async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.postId)) return res.status(404).json({ message: 'Post not found' });
   const emoji = String(req.body.emoji || '');
   if (!REACTION_EMOJIS.includes(emoji)) return res.status(400).json({ message: 'Choose a reaction' });
-  const post = await ChannelPost.findById(req.params.postId);
+  const post = await accessiblePost(req);
   if (!post) return res.status(404).json({ message: 'Post not found' });
   const me = String(req.user._id);
   const reactions = post.reactions || [];
@@ -178,12 +242,8 @@ router.post('/posts/:postId/react', async (req, res) => {
 // DELETE /api/channels/posts/:postId (channel admin or author)
 router.delete('/posts/:postId', async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.postId)) return res.status(404).json({ message: 'Post not found' });
-  const post = await ChannelPost.findById(req.params.postId);
+  const post = await accessiblePost(req,true);
   if (!post) return res.status(404).json({ message: 'Post not found' });
-  const ch = await Channel.findById(post.channel);
-  const me = String(req.user._id);
-  const isAdmin = ch && (ch.admins || []).some((a) => String(a) === me);
-  if (!isAdmin && String(post.author) !== me) return res.status(403).json({ message: 'Only channel admins can delete this post' });
   if (post.media && post.media.publicId) destroy(post.media.publicId, post.media.resourceType || 'image');
   await post.deleteOne();
   res.json({ ok: true });

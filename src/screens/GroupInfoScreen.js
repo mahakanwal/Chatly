@@ -1,3 +1,4 @@
+import ChatTimer from '../components/ChatTimer';
 import { systemType } from '../systemType';
 import { viewerParams } from '../utils/chatGallery';
 import React, { useCallback, useMemo, useState } from 'react';
@@ -221,6 +222,10 @@ export default function GroupInfoScreen({ route, navigation }) {
           {busy ? <ActivityIndicator color={colors.accent} style={{ marginTop: 10 }} /> : null}
         </View>
 
+        <PrimaryButton title="Group status · 24 hours" variant="secondary" style={{marginHorizontal:16,marginBottom:10}}
+          onPress={()=>navigation.navigate('ChannelDetail',{channelId:conversationId,scope:'group',status:true})}/>
+        {isAdmin && <PrimaryButton title="Invite link & join requests" style={{marginHorizontal:16,marginBottom:12}}
+          onPress={()=>navigation.navigate('Invite',{type:'group',id:conversationId})}/>}
         <Pressable
           onPress={() => isAdmin && setEdit({ field: 'description', value: group.description || '' })}
           disabled={!isAdmin}
@@ -325,6 +330,7 @@ export default function GroupInfoScreen({ route, navigation }) {
           })}
         </View>
 
+        <ChatTimer conversation={conv} editable={isAdmin} />
         <PrimaryButton title="Starred messages" variant="secondary" style={{marginHorizontal:16}}
           onPress={() => navigation.navigate('StarredMessages', { conversationId })} />
         <ClearChatButton conversationId={conversationId} navigation={navigation} disabled={busy} />

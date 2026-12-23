@@ -3,6 +3,9 @@ const { Schema, model, Types } = require('mongoose');
 const channelPostSchema = new Schema(
   {
     channel: { type: Types.ObjectId, ref: 'Channel', required: true, index: true },
+    scope: { type: String, enum: ['community','channel','group'], default:'channel' },
+    expiresAt: { type: Date, expires: 0 },
+    seenBy: [{ type: Types.ObjectId, ref: 'User' }],
     author: { type: Types.ObjectId, ref: 'User', required: true },
     type: { type: String, enum: ['text', 'image', 'video'], default: 'text' },
     text: { type: String, default: '', maxlength: 4000 },

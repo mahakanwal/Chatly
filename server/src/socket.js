@@ -20,6 +20,7 @@ async function promoteGroupStatus(messageIds, field, status, at) {
     if (!m.conversation) continue;
     const othersCount = m.conversation.participants.filter((p) => String(p) !== String(m.sender)).length;
     const count = field === 'readBy' ? (m.readBy || []).length : (m.deliveredTo || []).length;
+    if (field === 'readBy') emitToUser(String(m.sender), 'message:reads', { conversationId:String(m.conversation._id), messageId:String(m._id), count });
     if (othersCount > 0 && count >= othersCount && (rank[m.status] || 0) < rank[status]) {
       const key = `${m.sender}|${m.conversation._id}`;
       (byConvSender[key] = byConvSender[key] || []).push(m._id);

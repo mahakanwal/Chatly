@@ -1,7 +1,7 @@
 import { MomentsProvider } from './src/context/MomentsContext';
 import { systemType } from './src/systemType';
 import React, { useEffect } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Platform, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { handleMessageAction } from './src/utils/notificationActions';
@@ -45,6 +45,9 @@ import CommunityDetailScreen from './src/screens/CommunityDetailScreen';
 
 const Stack = createNativeStackNavigator();
 const Tabs = createBottomTabNavigator();
+import PostViewersScreen from './src/screens/PostViewersScreen';
+import InviteScreen from './src/screens/InviteScreen';
+import { parseInvite } from './src/utils/links';
 const navigationRef = createNavigationContainerRef();
 
 // Web TextInputs render as inputs or textareas, including in modal portals.
@@ -120,12 +123,13 @@ function useNotificationNavigation(enabled) {
         return;
       }
       const data = response.notification?.request?.content?.data;
-      if (!data?.conversationId && !data?.moment) return;
+      if (!data?.conversationId && !data?.moment && !data?.feedId) return;
       if (!navigationRef.isReady()) {
         if (attempt < 10) setTimeout(() => open(response, attempt + 1), 300);
         return;
       }
-      if (data.moment) navigationRef.navigate('Main', { screen: 'Moments' });
+      if (data.feedId) navigationRef.navigate('ChannelDetail',{channelId:data.feedId,scope:data.scope});
+      else if (data.moment) navigationRef.navigate('Main', { screen: 'Moments' });
       else navigationRef.navigate('Chat', { conversationId: data.conversationId });
       Notifications.clearLastNotificationResponse();
     };
@@ -145,6 +149,28 @@ function RootNavigator() {
   const { styles, colors } = useStyles();
   const { status } = useAuth();
   useNotificationNavigation(status === 'signedIn');
+  const [incoming, setIncoming] = React.useState(null);
+  useEffect(() => {
+    let active = true;
+    function open(url) {
+      if (!active || !/^chatly:\/\/join\//i.test(url || '')) return;
+      const code = parseInvite(url);
+      if (code) setIncoming(code);
+    }
+    Linking.getInitialURL().then(open).catch(()=>{});
+    const sub = Linking.addEventListener('url', e=>open(e.url));
+    return ()=>{active=false;sub.remove();};
+  },[]);
+  useEffect(()=>{
+    if (status !== 'signedIn' || !incoming) return;
+    const timer=setInterval(()=>{
+      if (!navigationRef.isReady()) return;
+      clearInterval(timer);
+      navigationRef.navigate('Invite',{code:incoming});
+      setIncoming(null);
+    },200);
+    return ()=>clearInterval(timer);
+  },[status,incoming]);
 
   if (status === 'loading') {
     return (
@@ -179,6 +205,8 @@ function RootNavigator() {
           <Stack.Screen name="NewGroup" component={NewGroupScreen} />
           <Stack.Screen name="GroupInfo" component={GroupInfoScreen} />
           <Stack.Screen name="Hub" component={HubScreen} />
+          <Stack.Screen name="PostViewers" component={PostViewersScreen} />
+          <Stack.Screen name="Invite" component={InviteScreen} />
           <Stack.Screen name="ChannelDetail" component={ChannelDetailScreen} />
           <Stack.Screen name="CommunityDetail" component={CommunityDetailScreen} />
           <Stack.Screen name="MomentComposer" component={MomentComposerScreen} options={{ animation: 'slide_from_bottom' }} />

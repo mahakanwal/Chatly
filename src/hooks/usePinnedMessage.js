@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { api } from '../api/client';
@@ -6,6 +6,11 @@ import { useSocketEvent } from '../context/SocketContext';
 
 export default function usePinnedMessage(conversationId) {
   const [pin, setPin] = useState(null);
+  useEffect(()=>{
+    if(!pin?.expiresAt)return;
+    const timer=setInterval(()=>{if(Date.parse(pin.expiresAt)<=Date.now())setPin(null);},1000);
+    return ()=>clearInterval(timer);
+  },[pin]);
   const [expanded, setExpanded] = useState(false);
   const version = useRef(0);
   const focused = useRef(false);

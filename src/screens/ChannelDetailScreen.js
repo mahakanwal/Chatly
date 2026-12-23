@@ -1,6 +1,8 @@
+import { useSocketEvent } from '../context/SocketContext';
+import { linkParts } from '../utils/links';
 import { systemType } from '../systemType';
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, Linking, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Image } from 'expo-image';
@@ -18,7 +20,11 @@ import { formatAgo } from '../utils/format';
 /** One channel: broadcast posts, followers react. Only admins can post. */
 export default function ChannelDetailScreen({ route, navigation }) {
   const { colors, raised, styles } = useStyles();
-  const { channelId } = route.params;
+  const { channelId, scope = 'channel', status = false } = route.params;
+  const isCommunity = scope === 'community';
+  const isChannel = scope === 'channel';
+  const title = status ? 'Status · 24 hours' : isCommunity ? 'Announcements' : 'Channel';
+  const path = '/channels/'+channelId+'/posts?scope='+scope+'&status='+status;
   const { user } = useAuth();
   const [channel, setChannel] = useState(route.params.channel || null);
   const [posts, setPosts] = useState([]);
@@ -29,22 +35,49 @@ export default function ChannelDetailScreen({ route, navigation }) {
 
   const load = useCallback(async () => {
     try {
-      const c = await api(`/channels/${channelId}`);
-      setChannel(c.channel);
-      const p = await api(`/channels/${channelId}/posts`);
+      const c = await api('/'+(isCommunity?'communities':isChannel?'channels':'conversations')+'/'+channelId);
+      setChannel(c.channel || c.community || { ...c.conversation, name:c.conversation.peer.name });
+      const p = await api(path);
       setPosts(p.posts || []);
     } catch (err) {
-      if (err.status === 404) navigation.goBack();
+      if ([403,404].includes(err.status)) navigation.goBack();
+      else Alert.alert('Could not load posts',err.message);
     } finally {
       setLoading(false);
     }
-  }, [channelId, navigation]);
+  }, [channelId, navigation,path]);
 
   useFocusEffect(
     useCallback(() => {
       load();
     }, [load])
   );
+
+  useSocketEvent('feed:new', e=>{
+    if(e.feedId===channelId && navigation.isFocused() && e.sender!==user._id) load();
+  });
+  React.useEffect(()=>{
+    if(!status)return;
+    const timer=setInterval(()=>setPosts(old=>old.filter(p=>Date.parse(p.expiresAt)>Date.now())),10000);
+    return ()=>clearInterval(timer);
+  },[status]);
+  const seen = React.useRef(new Set());
+  const visibility = React.useRef({ viewAreaCoveragePercentThreshold:50, minimumViewTime:600 });
+  const visiblePosts = React.useRef(({viewableItems})=>{
+    if (!navigation.isFocused() || AppState.currentState!=='active') return;
+    for (const {item:p} of viewableItems) {
+      if(p.seen || p.author?._id===user._id || seen.current.has(p._id))continue;
+      seen.current.add(p._id);
+      api('/channels/posts/'+p._id+'/seen',{method:'POST'}).catch(()=>seen.current.delete(p._id));
+    }
+  });
+  async function reply(p) {
+    try {
+      const {conversation}=await api('/conversations',{method:'POST',body:{userId:channel.owner._id}});
+      navigation.navigate('Chat',{conversation,conversationId:conversation._id,
+        privateReply:{source:channel.name, text:p.text || p.type, postId:p._id}});
+    } catch(err){Alert.alert('Cannot open private chat',err.message);}
+  }
 
   const toggleFollow = async () => {
     try {
@@ -65,11 +98,11 @@ export default function ChannelDetailScreen({ route, navigation }) {
         media = up.media;
       }
       const type = photo ? (photo.kind === 'video' ? 'video' : 'image') : 'text';
-      const { post: created } = await api(`/channels/${channelId}/posts`, {
+      const { post: created } = await api(path, {
         method: 'POST',
         body: { type, text: text.trim(), media },
       });
-      setPosts((prev) => [created, ...prev]);
+      setPosts(prev => [created,...prev.filter(p=>p._id!==created._id)]);
       setText('');
       setPhoto(null);
     } catch (err) {
@@ -142,7 +175,7 @@ export default function ChannelDetailScreen({ route, navigation }) {
   if (!channel) {
     return (
       <SafeAreaView style={styles.safe}>
-        <ScreenHeader title="Channel" onBack={() => navigation.goBack()} />
+        <ScreenHeader title={title} onBack={() => navigation.goBack()} />
         <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />
       </SafeAreaView>
     );
@@ -150,34 +183,32 @@ export default function ChannelDetailScreen({ route, navigation }) {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <ScreenHeader title="Channel" onBack={() => navigation.goBack()} />
-      <View style={styles.top}>
-        <Pressable onPress={channel.isAdmin ? changeAvatar : undefined} accessibilityLabel="Channel photo">
-          {channel.avatar ? (
-            <Avatar uri={channel.avatar} name={channel.name} size={96} />
-          ) : (
-            <View style={[styles.iconBox, raised]}>
-              <Ionicons name="megaphone" size={40} color={colors.accent} />
-            </View>
-          )}
+      <ScreenHeader title={title} onBack={() => navigation.goBack()} />
+      <View style={{flexDirection:'row',alignItems:'center',paddingHorizontal:16,paddingVertical:8,gap:10}}>
+        <Pressable onPress={isChannel && channel.isAdmin ? changeAvatar : undefined}>
+          <Avatar uri={channel.avatar} name={channel.name} size={46}/>
         </Pressable>
-        <Text style={styles.name}>{channel.name}</Text>
-        <Text style={styles.sub}>
-          {channel.followerCount} follower{channel.followerCount === 1 ? '' : 's'}
-          {channel.isAdmin ? ' · You are an admin' : ''}
-        </Text>
-        {channel.description ? <Text style={styles.desc}>{channel.description}</Text> : null}
-        <Pressable onPress={toggleFollow} style={[styles.followBtn, channel.isFollowing && styles.followBtnOn]}>
-          <Text style={[styles.followText, channel.isFollowing && styles.followTextOn]}>{channel.isFollowing ? 'Following' : 'Follow'}</Text>
-        </Pressable>
+        <View style={{flex:1}}>
+          <Text numberOfLines={1} style={styles.author}>{channel.name}</Text>
+          <Text numberOfLines={1} style={styles.sub}>{isChannel ? channel.followerCount+' followers' : 'Only admins can post'}</Text>
+        </View>
+        {isChannel && !status && <>
+          <Pressable onPress={()=>navigation.push('ChannelDetail',{channelId,status:true})} accessibilityLabel="Channel status" style={{padding:7}}>
+            <Ionicons name="aperture-outline" size={23} color={colors.accent}/>
+          </Pressable>
+          <Pressable onPress={()=>navigation.navigate('Invite',{id:channelId,type:'channel'})} accessibilityLabel="Share channel link" style={{padding:7}}>
+            <Ionicons name="share-social-outline" size={23} color={colors.accent}/>
+          </Pressable>
+          {!channel.isOwner && <Pressable onPress={toggleFollow}><Text style={{color:colors.accent}}>{channel.isFollowing?'Following':'Follow'}</Text></Pressable>}
+        </>}
       </View>
-
+      {!status && !!channel.description && <Text numberOfLines={2} style={[styles.desc,{marginHorizontal:16}]}>{channel.description}</Text>}
       {channel.isAdmin ? (
         <View style={[styles.composer, raised]}>
           <TextInput
             value={text}
             onChangeText={setText}
-            placeholder="Broadcast a message to followers..."
+            placeholder={status?'Share a status for 24 hours…':'Write an announcement…'}
             placeholderTextColor={colors.textMuted}
             style={styles.input}
             multiline
@@ -209,6 +240,8 @@ export default function ChannelDetailScreen({ route, navigation }) {
       ) : (
         <FlatList
           data={posts}
+          viewabilityConfig={visibility.current}
+          onViewableItemsChanged={visiblePosts.current}
           keyExtractor={(p) => String(p._id)}
           contentContainerStyle={{ paddingBottom: 24 }}
           ListEmptyComponent={<Text style={styles.emptyText}>No posts yet. {channel.isAdmin ? 'Be the first to broadcast.' : ''}</Text>}
@@ -230,9 +263,23 @@ export default function ChannelDetailScreen({ route, navigation }) {
                   ) : null}
                 </View>
                 {p.media?.url ? (
-                  <Image source={{ uri: p.media.thumbnail || p.media.url }} style={styles.postImage} contentFit="cover" cachePolicy="memory-disk" />
+                  <Pressable onPress={()=>navigation.navigate('MediaViewer',{url:p.media.url,type:p.type})}>
+                    <Image source={{uri:p.media.thumbnail||p.media.url}} style={styles.postImage} contentFit="cover" cachePolicy="memory-disk"/>
+                    {p.type==='video' && <Ionicons name="play-circle" size={48} color="white" style={{position:'absolute',top:'40%',left:'43%'}}/>}
+                  </Pressable>
                 ) : null}
-                {p.text ? <Text style={styles.postText}>{p.text}</Text> : null}
+                {p.text ? <Text style={styles.postText}>{linkParts(p.text).map((part,i)=>i%2 ?
+                  <Text key={i} accessibilityRole="link" style={{color:colors.accent,textDecorationLine:'underline'}}
+                    onPress={()=>Linking.openURL(/^www\./i.test(part)?'https://'+part:part).catch(()=>Alert.alert('Cannot open link'))}>{part}</Text> : part)}</Text> : null}
+                <View style={{flexDirection:'row',gap:14,flexWrap:'wrap'}}>
+                  {channel.isAdmin && <Pressable style={{paddingVertical:10}} onPress={()=>navigation.navigate('PostViewers',{postId:p._id})}>
+                    <Text style={{color:colors.textSecondary}}>ⓘ  Seen by</Text>
+                  </Pressable>}
+                  {channel.owner?._id && channel.owner._id!==user._id && <Pressable style={{paddingVertical:10}} onPress={()=>reply(p)}>
+                    <Text style={{color:colors.accent}}>Reply privately to owner</Text>
+                  </Pressable>}
+                  {status && <Text style={styles.time}>Expires {new Date(p.expiresAt).toLocaleString()}</Text>}
+                </View>
                 <View style={styles.reactRow}>
                   {REACTIONS.slice(0, 6).map((e) => {
                     const count = (p.reactions || []).filter((r) => r.emoji === e).length;
@@ -253,7 +300,7 @@ export default function ChannelDetailScreen({ route, navigation }) {
           }}
         />
       )}
-      {channel.isOwner ? <PrimaryButton title="Delete channel" variant="danger" onPress={deleteChannel} style={{ marginHorizontal: 16, marginBottom: 16 }} /> : null}
+      {isChannel && !status && channel.isOwner ? <PrimaryButton title="Delete channel" variant="danger" onPress={deleteChannel} style={{ marginHorizontal: 16, marginBottom: 16 }} /> : null}
     </SafeAreaView>
   );
 }

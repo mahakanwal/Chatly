@@ -56,7 +56,7 @@ router.get('/', async (req, res) => {
   const list = [];
   for (const conv of convs) {
     // Hide empty person-to-person chats (opened but never messaged)
-    if (!conv.isAI && !conv.isGroup && !conv.lastMessage) continue;
+    if (!conv.isAI && !conv.isGroup && !conv.lastMessage && !conv.populated?.('lastMessage')) continue;
     list.push(await shapeConversation(conv, me, unreadMap));
   }
   // AI assistant pinned at top
@@ -129,6 +129,25 @@ router.get('/:id', async (req, res) => {
   const conv = await loadConversation(req, res);
   if (!conv) return;
   await respondWith(conv, req, res);
+});
+
+router.patch('/:id/timer', async (req,res) => {
+  const seconds = req.body?.seconds;
+  if (![0,86400,604800,7776000].includes(seconds)) return res.status(400).json({message:'Invalid timer'});
+  const conv = await loadConversation(req,res,'participants admins isGroup isAI');
+  if (!conv) return;
+  if (conv.isAI) return res.sendStatus(403);
+  const me = req.user._id;
+  if (!conv.isGroup) {
+    const peer = conv.participants.find(id => String(id) !== String(me));
+    if (req.user.blocked?.some(id=>String(id)===String(peer)) ||
+        !await User.exists({_id:peer,blocked:{$ne:me},isDeleted:{$ne:true}})) return res.sendStatus(403);
+  }
+  const updated = await Conversation.updateOne({_id:conv._id,participants:me,...(conv.isGroup ? {admins:me} : {})},
+    {$set:{disappearSeconds:seconds}});
+  if (!updated.matchedCount) return res.status(403).json({message:'Only group admins can change this timer'});
+  for (const id of conv.participants) require('../realtime').emitToUser(id,'conversation:timer',{conversationId:String(conv._id),seconds});
+  res.json({seconds});
 });
 
 // Resolve the pin separately for each member, including clear and join cutoffs.
@@ -225,7 +244,7 @@ router.post('/:id/read', async (req, res) => {
 // POST /api/conversations/:id/messages { type, text, media, replyTo, clientId, momentRef? }
 router.post('/:id/messages', async (req, res) => {
   if (req.body?.accountId !== undefined && req.body.accountId !== String(req.user._id)) return res.sendStatus(403);
-  const conv = await loadConversation(req, res, 'participants isGroup admins onlyAdminsCanSend name clearedAt');
+  const conv = await loadConversation(req, res, 'participants isGroup admins onlyAdminsCanSend name clearedAt disappearSeconds');
   if (!conv) return;
 
   const type = ['text', 'image', 'video', 'audio', 'document'].includes(req.body.type) ? req.body.type : 'text';

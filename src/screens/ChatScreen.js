@@ -80,6 +80,17 @@ export default function ChatScreen({ route, navigation }) {
   const [conversation, setConversation] = useState(params.conversation || null);
   const conversationId = conversation?._id || params.conversationId || null;
   const [history, setMessages] = useState([]);
+  useEffect(() => {
+    const deadlines = history.filter(m=>m.expiresAt).map(m=>Date.parse(m.expiresAt));
+    if (!deadlines.length) return;
+    const timer = setTimeout(()=>{
+      const live = m=>!m?.expiresAt || Date.parse(m.expiresAt)>Date.now();
+      setMessages(prev=>prev.filter(live).map(m=>live(m.replyTo)?m:{...m,replyTo:null}));
+      setActionMsg(prev=>live(prev)?prev:null);
+      setReplyTo(prev=>live(prev)?prev:null);
+    },Math.min(2147483000,Math.max(0,Math.min(...deadlines)-Date.now()+20)));
+    return ()=>clearTimeout(timer);
+  },[history]);
   const historyRef = useRef(history);
   historyRef.current = history;
   const refreshId = useRef(0);
@@ -274,6 +285,16 @@ export default function ChatScreen({ route, navigation }) {
     if (String(msg.sender) !== String(user._id) && focusedRef.current) markSeen();
   });
 
+  useSocketEvent('conversation:timer', e=>{
+    if(e.conversationId===conversationId) setConversation(prev=>prev?{...prev,disappearSeconds:e.seconds}:prev);
+  });
+  useSocketEvent('message:reads', e=>{
+    if(e.conversationId===conversationId) {
+      const update=m=>m?._id===e.messageId?{...m,readCount:e.count}:m;
+      setMessages(prev=>prev.map(update));
+      setActionMsg(update);
+    }
+  });
   useSocketEvent('message:status', ({ conversationId: cid, ids, status }) => {
     if (String(cid) !== String(conversationId)) return;
     setMessages((prev) => prev.map((m) => (ids.includes(String(m._id)) ? { ...m, status: maxStatus(m.status, status) } : m)));
@@ -351,7 +372,10 @@ export default function ChatScreen({ route, navigation }) {
     if (!body || savingText.current) return;
     savingText.current = true;
     try {
-      if (await queueMessage(body)) {
+      const quote=params.privateReply;
+      const outgoing=quote ? '> '+quote.source+' · '+quote.text.slice(0,160)+'\n'+body : body;
+      if (await queueMessage(outgoing)) {
+        if(quote) navigation.setParams({privateReply:undefined});
         setText((current) => current === text ? '' : current);
         stopTyping();
       }
@@ -487,6 +511,10 @@ export default function ChatScreen({ route, navigation }) {
     const m = actionMsg;
     const mine = String(m.sender) === String(user._id);
     const opts = [];
+    if (isGroup && mine && !m.failed && !m.pending && !m.deleted) {
+      const count = m.readCount || 0;
+      opts.push({label:'Seen by '+count+' members',icon:'eye-outline',onPress:()=>Alert.alert('Message info','Seen by '+count+' group members.')});
+    }
     if (!m.deleted && !m.failed) {
       opts.push({
         label: 'Reply',
@@ -534,7 +562,7 @@ export default function ChatScreen({ route, navigation }) {
     }
     return opts;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [actionMsg, user._id, isAI, canPin, pin, changePin, forgetPin, changeStar, removed]);
+  }, [actionMsg, user._id, isAI, isGroup, canPin, pin, changePin, forgetPin, changeStar, removed]);
 
   const openMedia = useCallback(
     (m) => navigation.navigate('MediaViewer', viewerParams(m, historyRef.current, conversationId)),
@@ -638,6 +666,11 @@ export default function ChatScreen({ route, navigation }) {
             ) : null}
           </Pressable>
         </View>
+        {!!conversation?.disappearSeconds && <Pressable onPress={openInfo} style={{padding:6}} accessibilityLabel="Disappearing messages">
+          <Ionicons name="timer-outline" color={colors.accent} size={21}/>
+        </Pressable>}
+        {isGroup && !removed && <RoundButton icon="aperture-outline" accessibilityLabel="Group status" size={40}
+          onPress={()=>navigation.navigate('ChannelDetail',{scope:'group',channelId:conversationId,status:true})}/>}
         {!isAI && !isGroup && !peer?.isDeleted ? (
           <View style={styles.headerActions}>
             <Pressable
@@ -740,6 +773,15 @@ export default function ChatScreen({ route, navigation }) {
           )}
         </View>
 
+        {params.privateReply && <View style={styles.pinRow}>
+          <View style={{flex:1,padding:10}}>
+            <Text style={styles.pinTitle}>Private reply · {params.privateReply.source}</Text>
+            <Text numberOfLines={1} style={styles.pinPreview}>{params.privateReply.text}</Text>
+          </View>
+          <Pressable accessibilityLabel="Cancel private reply" onPress={()=>navigation.setParams({privateReply:undefined})} style={{padding:10}}>
+            <Ionicons name="close" size={21} color={colors.textMuted}/>
+          </Pressable>
+        </View>}
         {/* Reply preview */}
         {replyTo ? (
           <View style={styles.replyBar}>

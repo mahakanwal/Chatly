@@ -20,7 +20,7 @@ router.patch('/:id/star', async (req, res) => {
   const conv = await Conversation.findOne({ _id:conversationId, participants:me }).select('clearedAt').lean();
   if (!conv) return res.status(404).json({ message:'Chat not found' });
   const result = await Message.updateOne({
-    ...visibleFilter(conv, me), ...canStar, _id:req.params.id,
+    ...visibleFilter(conv, me), ...canStar, _id:req.params.id, $or:[{expiresAt:null},{expiresAt:{$gt:new Date()}}],
   }, { [starred ? '$addToSet' : '$pull']: { starredBy:me } });
   if (!result.matchedCount) return res.status(404).json({ message:'Message unavailable' });
   const event = { conversationId, messageId:req.params.id, starred };

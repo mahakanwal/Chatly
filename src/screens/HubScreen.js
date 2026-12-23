@@ -12,7 +12,7 @@ import Avatar from '../components/Avatar';
 /**
  * Channels & Communities hub (opened from the megaphone button on Chats).
  * Channels: broadcast posts, followers react. Communities: collections of
- * groups — joining adds you to all of its groups.
+ * groups with shared announcements.
  */
 export default function HubScreen({ navigation }) {
   const { colors, raised, styles } = useStyles();
@@ -130,12 +130,15 @@ export default function HubScreen({ navigation }) {
         </View>
       ) : null}
 
+      <Pressable onPress={()=>navigation.navigate('Invite')} style={{alignSelf:'center',padding:10}}>
+        <Text style={{color:colors.accent,fontWeight:'600'}}>Join with a link or code</Text>
+      </Pressable>
       {loading ? (
         <ActivityIndicator color={colors.accent} style={{ marginTop: 40 }} />
       ) : (
         <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
           {tab === 'communities' ? (
-            <Text style={styles.note}>Joining a community adds you to all of its groups. Leaving removes you from them.</Text>
+            <Text style={styles.note}>Linked group members receive community announcements. Group access is managed separately.</Text>
           ) : (
             <Text style={styles.note}>Channels are broadcast-only: only admins post, followers react.</Text>
           )}

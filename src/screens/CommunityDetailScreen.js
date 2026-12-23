@@ -83,7 +83,7 @@ export default function CommunityDetailScreen({ route, navigation }) {
       icon: 'person-remove',
       destructive: true,
       onPress: () =>
-        Alert.alert(`Remove ${m.name || 'this member'}?`, 'They will also leave all groups in this community.', [
+        Alert.alert(`Remove ${m.name || 'this member'}?`, 'Their group memberships will stay unchanged.', [
           { text: 'Cancel', style: 'cancel' },
           { text: 'Remove', style: 'destructive', onPress: () => run(() => api(`/communities/${communityId}/members/${m._id}`, { method: 'DELETE' }), 'Could not remove member') },
         ]),
@@ -124,7 +124,9 @@ export default function CommunityDetailScreen({ route, navigation }) {
           {busy ? <ActivityIndicator color={colors.accent} style={{ marginTop: 10 }} /> : null}
         </View>
 
-        <Text style={styles.note}>Joining adds you to all groups in this community. Leaving removes you from them.</Text>
+        {community.isMember && <PrimaryButton title="Community announcements" style={{marginHorizontal:16}}
+          onPress={()=>navigation.navigate('ChannelDetail',{scope:'community',channelId:communityId})}/>}
+        <Text style={styles.note}>Only admins can post announcements. Linked group members receive them automatically. Each group manages its own access.</Text>
 
         <View style={[styles.card, raised]}>
           <Text style={styles.cardLabel}>Groups</Text>
@@ -142,10 +144,10 @@ export default function CommunityDetailScreen({ route, navigation }) {
                 </View>
                 {g.isMember ? (
                   <Pressable onPress={() => navigation.navigate('Chat', { conversationId: g._id })} style={styles.openBtn}>
-                    <Text style={styles.openText}>Open</Text>
+                    <Text style={styles.openText}>Open group</Text>
                   </Pressable>
                 ) : community.isMember ? (
-                  <Text style={styles.groupSub}>Member soon</Text>
+                  <Text style={styles.groupSub}>Invite required</Text>
                 ) : null}
                 {community.isAdmin ? (
                   <Pressable onPress={() => removeGroup(g)} hitSlop={8} style={{ marginLeft: 10 }} accessibilityLabel="Remove group from community">
@@ -175,7 +177,7 @@ export default function CommunityDetailScreen({ route, navigation }) {
           </View>
         ) : null}
 
-        <View style={[styles.card, raised, { paddingHorizontal: 0, paddingBottom: 6 }]}>
+        {community.isAdmin && <View style={[styles.card, raised, { paddingHorizontal: 0, paddingBottom: 6 }]}>
           <Text style={[styles.cardLabel, { paddingHorizontal: 16 }]}>Members ({members.length})</Text>
           {members.map((m) => {
             const me = String(m._id) === String(user._id);
@@ -203,14 +205,13 @@ export default function CommunityDetailScreen({ route, navigation }) {
               </Pressable>
             );
           })}
-        </View>
-
+        </View>}
         {community.isMember ? (
           <PrimaryButton
             title="Leave community"
             variant="danger"
             onPress={() =>
-              Alert.alert(`Leave "${community.name}"?`, 'You will also leave all groups in this community.', [
+              Alert.alert(`Leave "${community.name}"?`, 'Your group memberships will stay unchanged.', [
                 { text: 'Cancel', style: 'cancel' },
                 { text: 'Leave', style: 'destructive', onPress: () => run(() => api(`/communities/${communityId}/leave`, { method: 'POST' }), 'Could not leave') },
               ])

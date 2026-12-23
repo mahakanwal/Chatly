@@ -18,8 +18,9 @@ async function unreadCounts(userId, conversations) {
   const me = new Types.ObjectId(String(userId));
   const map = {};
 
+  const active = { $or: [{expiresAt:null}, {expiresAt:{$gt:new Date()}}] };
   const rows = await Message.aggregate([
-    { $match: { recipient: me, seenAt: null, deletedForEveryone: false } },
+    { $match: { $and: [active], recipient: me, seenAt: null, deletedForEveryone: false } },
     { $group: { _id: '$conversation', count: { $sum: 1 } } },
   ]);
   rows.forEach((r) => {
@@ -34,7 +35,7 @@ async function unreadCounts(userId, conversations) {
     const filters = groups.slice(i, i + 100).map((g) => visibleFilter(g, me));
     const counts = await Message.aggregate([
       { $match: {
-        $or: filters,
+        $or: filters, $and: [active],
         sender: { $ne: me },
         'readBy.user': { $ne: me },
         type: { $ne: 'system' },
@@ -66,13 +67,17 @@ function publicUser(u) {
 /** Shape sent to the app. Groups get a "peer" made from the group so list screens work unchanged. */
 async function shapeConversation(conv, me, unreadMap) {
   const preferences = {
+    disappearSeconds: conv.disappearSeconds || 0,
     archived: (me.archivedChats || []).some(id => String(id) === String(conv._id)),
     pinned: (me.pinnedChats || []).some(id => String(id) === String(conv._id)),
     muted: (me.mutedChats || []).some(id => String(id) === String(conv._id)),
   };
   let lastMessage = null;
   const cleared = conv.clearedAt && conv.clearedAt.get(String(me._id));
-  const last = conv.lastMessage;
+  let last = conv.lastMessage;
+  if (!last && conv.populated?.('lastMessage')) {
+    last = await Message.findOne(visibleFilter(conv, me._id)).sort({createdAt:-1}).lean();
+  }
   if (
     last &&
     last._id &&

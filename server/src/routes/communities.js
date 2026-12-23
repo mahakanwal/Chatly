@@ -4,10 +4,11 @@ const Community = require('../models/Community');
 const Conversation = require('../models/Conversation');
 const User = require('../models/User');
 const { emitToUser } = require('../realtime');
-const { removeMember } = require('./groups');
+const { audience } = require('../services/audience');
 
 function shapeCommunity(com, me) {
   const meId = String(me._id);
+  const members = audience(com);
   const groups = (com.groups || []).filter((g) => g && g._id);
   return {
     _id: com._id,
@@ -16,8 +17,8 @@ function shapeCommunity(com, me) {
     avatar: com.avatar,
     owner: com.owner && com.owner.toPublic ? com.owner.toPublic() : com.owner,
     admins: (com.admins || []).map(String),
-    memberCount: (com.members || []).length,
-    isMember: (com.members || []).some((m) => String(m._id || m) === meId),
+    memberCount: members.length,
+    isMember: members.includes(meId),
     isAdmin: (com.admins || []).some((a) => String(a._id || a) === meId),
     isOwner: String(com.owner && (com.owner._id || com.owner)) === meId,
     groups: groups.map((g) => ({
@@ -47,30 +48,6 @@ async function loadCommunity(req, res, { adminOnly = false } = {}) {
     return null;
   }
   return com;
-}
-
-/** Adds a user to every linked group (new members see no older history). */
-async function addToGroups(com, userId) {
-  const now = new Date();
-  const groups = await Conversation.find({ _id: { $in: com.groups || [] }, isGroup: true });
-  for (const g of groups) {
-    if (!g.participants.some((p) => String(p) === String(userId))) {
-      g.participants.push(userId);
-      g.clearedAt.set(String(userId), now);
-      await g.save();
-      g.participants.forEach((p) => emitToUser(p, 'group:updated', { conversationId: String(g._id) }));
-    }
-  }
-}
-
-async function removeFromGroups(com, userId) {
-  const groups = await Conversation.find({ _id: { $in: com.groups || [] }, isGroup: true });
-  for (const g of groups) {
-    if (g.participants.some((p) => String(p) === String(userId))) {
-      await removeMember(g, userId);
-      g.participants.forEach((p) => emitToUser(p, 'group:updated', { conversationId: String(g._id) }));
-    }
-  }
 }
 
 // GET /api/communities -> all communities (discoverable)
@@ -108,39 +85,44 @@ router.post('/', async (req, res) => {
 router.get('/:id', async (req, res) => {
   const com = await loadCommunity(req, res);
   if (!com) return;
-  const members = await User.find({ _id: { $in: com.members || [] } });
+  const members = com.admins.some(id => String(id) === String(req.user._id)) ? await User.find({ _id: { $in: audience(com) } }) : [];
   res.json({ community: shapeCommunity(com, req.user), members: members.map((u) => u.toPublic()) });
 });
 
-// POST /api/communities/:id/join -> join community + all its groups
+// POST /api/communities/:id/join -> join community
 router.post('/:id/join', async (req, res) => {
   const com = await loadCommunity(req, res);
   if (!com) return;
   const me = String(req.user._id);
   if (!(com.members || []).some((m) => String(m) === me)) {
+    com.excluded.pull(req.user._id);
     com.members.push(req.user._id);
     await com.save();
-    await addToGroups(com, req.user._id);
   }
   await com.populate('owner');
   await com.populate('groups');
   res.json({ community: shapeCommunity(com, req.user) });
 });
 
-// POST /api/communities/:id/leave -> leave community + its groups
+// POST /api/communities/:id/leave -> leave community
 router.post('/:id/leave', async (req, res) => {
   const com = await loadCommunity(req, res);
   if (!com) return;
   const me = String(req.user._id);
-  await removeFromGroups(com, req.user._id);
+  if (!audience(com).includes(me)) return res.sendStatus(403);
+  com.excluded.addToSet(req.user._id);
   com.members = (com.members || []).filter((m) => String(m) !== me);
   com.admins = (com.admins || []).filter((a) => String(a) !== me);
+  const leavingOwner = String(com.owner._id || com.owner) === me;
+  if (leavingOwner && !com.admins.length && audience(com).length) {
+    return res.status(400).json({ message: 'Make another member an admin before leaving.' });
+  }
   if (!com.members.length) {
     await com.deleteOne();
     return res.json({ ok: true, deleted: true });
   }
   if (!com.admins.length) com.admins = [com.members[0]];
-  if (String(com.owner._id || com.owner) === me) com.owner = com.members[0];
+  if (leavingOwner) com.owner = com.admins[0];
   await com.save();
   await com.populate('owner');
   await com.populate('groups');
@@ -154,11 +136,9 @@ router.post('/:id/groups', async (req, res) => {
   if (!mongoose.isValidObjectId(req.body.groupId)) return res.status(400).json({ message: 'Invalid group' });
   const g = await Conversation.findOne({ _id: req.body.groupId, isGroup: true, admins: req.user._id });
   if (!g) return res.status(403).json({ message: 'You must be an admin of that group to add it' });
-  if (!(com.groups || []).some((id) => String(id) === String(g._id))) {
+  if (!(com.groups || []).some((id) => String(id._id || id) === String(g._id))) {
     com.groups.push(g._id);
     await com.save();
-    // Existing community members join the newly added group too
-    for (const memberId of com.members || []) await addToGroups({ groups: [g._id] }, memberId);
   }
   await com.populate('owner');
   await com.populate('groups');
@@ -169,14 +149,14 @@ router.post('/:id/groups', async (req, res) => {
 router.delete('/:id/groups/:groupId', async (req, res) => {
   const com = await loadCommunity(req, res, { adminOnly: true });
   if (!com) return;
-  com.groups = (com.groups || []).filter((id) => String(id) !== String(req.params.groupId));
+  com.groups = (com.groups || []).filter((id) => String(id._id || id) !== String(req.params.groupId));
   await com.save();
   await com.populate('owner');
   await com.populate('groups');
   res.json({ community: shapeCommunity(com, req.user) });
 });
 
-// POST /api/communities/:id/members { userIds: [] } (admins; also added to groups)
+// POST /api/communities/:id/members { userIds: [] } (admins)
 router.post('/:id/members', async (req, res) => {
   const com = await loadCommunity(req, res, { adminOnly: true });
   if (!com) return;
@@ -186,8 +166,8 @@ router.post('/:id/members', async (req, res) => {
   const users = await User.find({ _id: { $in: clean }, isBot: false, isDeleted: { $ne: true }, name: { $ne: '' } });
   for (const u of users) {
     if (!(com.members || []).some((m) => String(m) === String(u._id))) {
+      com.excluded.pull(u._id);
       com.members.push(u._id);
-      await addToGroups(com, u._id);
     }
   }
   await com.save();
@@ -196,11 +176,12 @@ router.post('/:id/members', async (req, res) => {
   res.json({ community: shapeCommunity(com, req.user) });
 });
 
-// DELETE /api/communities/:id/members/:userId (admins; also removed from groups)
+// DELETE /api/communities/:id/members/:userId (admins)
 router.delete('/:id/members/:userId', async (req, res) => {
   const com = await loadCommunity(req, res, { adminOnly: true });
   if (!com) return;
-  await removeFromGroups(com, req.params.userId);
+  if (String(com.owner._id) === req.params.userId) return res.status(403).json({ message:'Cannot remove the owner' });
+  com.excluded.addToSet(req.params.userId);
   com.members = (com.members || []).filter((m) => String(m) !== String(req.params.userId));
   com.admins = (com.admins || []).filter((a) => String(a) !== String(req.params.userId));
   if (!com.admins.length && com.members.length) com.admins = [com.members[0]];
@@ -214,10 +195,11 @@ router.delete('/:id/members/:userId', async (req, res) => {
 router.post('/:id/admins/:userId', async (req, res) => {
   const com = await loadCommunity(req, res, { adminOnly: true });
   if (!com) return;
-  if (!(com.members || []).some((m) => String(m) === String(req.params.userId))) {
+  if (!audience(com).includes(req.params.userId)) {
     return res.status(400).json({ message: 'Only a member can become an admin' });
   }
   if (!(com.admins || []).some((a) => String(a) === String(req.params.userId))) {
+    com.members.addToSet(req.params.userId);
     com.admins.push(req.params.userId);
     await com.save();
   }
@@ -230,6 +212,7 @@ router.post('/:id/admins/:userId', async (req, res) => {
 router.delete('/:id/admins/:userId', async (req, res) => {
   const com = await loadCommunity(req, res, { adminOnly: true });
   if (!com) return;
+  if (String(com.owner._id || com.owner) === req.params.userId) return res.status(403).json({message:'Cannot demote the owner'});
   const remaining = (com.admins || []).filter((a) => String(a) !== String(req.params.userId));
   if (!remaining.length) return res.status(400).json({ message: 'A community needs at least one admin' });
   com.admins = remaining;

@@ -9,10 +9,10 @@ const { createGroupMessage } = require('../services/messages');
 const { shapeConversation, unreadForConversation } = require('../services/conversations');
 const { emitToUser } = require('../realtime');
 
-const MAX_MEMBERS = 256;
 
 const nameOf = (u) => (u && (u.name || u.phone)) || 'Someone';
 const listNames = (users) => {
+  if (users.length > 8) return users.length + ' members';
   const names = users.map(nameOf);
   if (names.length <= 1) return names.join('');
   return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
@@ -61,7 +61,6 @@ router.post('/', async (req, res) => {
   if (!name) return res.status(400).json({ message: 'Enter a group name' });
   const members = await realUsers(req.body.memberIds, req.user);
   if (!members.length) return res.status(400).json({ message: 'Add at least one member' });
-  if (members.length + 1 > MAX_MEMBERS) return res.status(400).json({ message: `A group can have up to ${MAX_MEMBERS} members` });
 
   const conv = await Conversation.create({
     isGroup: true,
@@ -161,9 +160,10 @@ router.post('/:id/members', async (req, res) => {
   const existing = conv.participants.map(String);
   const users = (await realUsers(req.body.userIds, req.user)).filter((u) => !existing.includes(String(u._id)));
   if (!users.length) return res.status(400).json({ message: 'Choose people who are not in the group yet' });
-  if (existing.length + users.length > MAX_MEMBERS) return res.status(400).json({ message: `A group can have up to ${MAX_MEMBERS} members` });
 
   const now = new Date();
+  const added = new Set(users.map(u => String(u._id)));
+  conv.joinRequests = (conv.joinRequests || []).filter(r => !added.has(String(r.user)));
   users.forEach((u) => {
     conv.participants.push(u._id);
     conv.clearedAt.set(String(u._id), now); // new members don't see older messages
