@@ -1,3 +1,4 @@
+import { selectable, selectedMessages, canDeleteForEveryone, deleteBatch, applyDeletions } from '../utils/selection';
 import {canForward} from '../utils/forward';
 import { useMoments } from '../context/MomentsContext';
 import usePinnedMessage from '../hooks/usePinnedMessage';
@@ -7,6 +8,7 @@ import {
   ActivityIndicator,
   Alert,
   AppState,
+  BackHandler,
   FlatList,
   Keyboard,
   KeyboardAvoidingView,
@@ -57,7 +59,6 @@ function colorFor(id) {
   for (let i = 0; i < str.length; i += 1) h = (h * 31 + str.charCodeAt(i)) % 997;
   return NAME_COLORS[h % NAME_COLORS.length];
 }
-const DELETE_WINDOW_MS = 48 * 60 * 60 * 1000;
 
 function replyPreview(m) {
   return {
@@ -476,6 +477,80 @@ export default function ChatScreen({ route, navigation }) {
     }
   }, [conversationId, applyStar]);
 
+  const [selectedIds, setSelectedIds] = useState(()=>new Set());
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const selected = useMemo(()=>selectedMessages(history, selectedIds), [history,selectedIds]);
+  const selecting = selected.length > 0 && !removed;
+  useEffect(()=>{
+    if (!selecting) setDeleteOpen(false);
+  },[selecting]);
+  const clearSelection = useCallback(()=>{
+    setSelectedIds(new Set());
+    setDeleteOpen(false);
+  },[]);
+  const toggleSelection = useCallback(m=>{
+    if (!selectable(m)) return;
+    setSelectedIds(prev=>{
+      const next = new Set(prev);
+      if (next.has(m._id)) next.delete(m._id);
+      else next.add(m._id);
+      return next;
+    });
+  },[]);
+  useEffect(()=>{clearSelection();},[conversationId, removed, clearSelection]);
+  useFocusEffect(useCallback(()=>{
+    if (!selecting) return;
+    const cancel = ()=>{
+      if (!deleting) clearSelection();
+      return true;
+    };
+    if (Platform.OS === 'web') {
+      const escape = e=>{if(e.key==='Escape' && !deleteOpen) cancel();};
+      window.addEventListener('keydown',escape);
+      return ()=>window.removeEventListener('keydown',escape);
+    }
+    const sub = BackHandler.addEventListener('hardwareBackPress',cancel);
+    return ()=>sub.remove();
+  },[selecting,deleting,deleteOpen,clearSelection]));
+
+  function forwardSelected() {
+    if (!selected.every(canForward)) {
+      const reason='Deselect view-once and deleted messages to forward the rest.';
+      if (Platform.OS==='web') window.alert(reason);
+      else Alert.alert('Cannot forward selection',reason);
+      return;
+    }
+    navigation.navigate('Forward',{
+      conversationId, messageIds:selected.map(m=>m._id),
+      preview:selected.length===1 ? messagePreview(selected[0]).slice(0,160) : selected.length+' messages in chat order',
+    });
+    clearSelection();
+  }
+
+  async function deleteSelected(scope) {
+    if (deleting || !selected.length) return;
+    if (scope==='everyone' && !canDeleteForEveryone(selected,user._id,isAI)) {
+      Alert.alert('Delete unavailable','One or more messages cannot be deleted for everyone.');
+      return;
+    }
+    setDeleting(true);
+    try {
+      const {deleted,failed} = await deleteBatch(api,selected,scope);
+      setMessages(prev=>applyDeletions(prev,deleted,scope));
+      setReplyTo(prev=>deleted.has(prev?._id)?null:prev);
+      if (deleted.has(pin?._id)) forgetPin(pin._id);
+      setSelectedIds(failed);
+      if (failed.size) {
+        const notice=failed.size+' message(s) could not be deleted and remain selected.';
+        if (Platform.OS==='web') window.alert(notice);
+        else Alert.alert('Delete incomplete',notice);
+      }
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   const deleteMessage = async (m, scope) => {
     if (m.failed || m.pending) {
       outbox.discard(m);
@@ -526,6 +601,14 @@ export default function ChatScreen({ route, navigation }) {
         },
       });
     }
+    if (!removed && !recording && selectable(m)) {
+      opts.push({label:'Select messages',icon:'select',onPress:()=>{
+        Keyboard.dismiss();
+        setEmojiOpen(false);
+        setExpanded(false);
+        toggleSelection(m);
+      }});
+    }
     if (!removed && canForward(m)) {
       opts.push({label:'Forward',icon:'forward',onPress:()=>navigation.navigate('Forward',{
         conversationId,messageId:m._id,preview:messagePreview(m).slice(0,160),
@@ -563,12 +646,12 @@ export default function ChatScreen({ route, navigation }) {
       } });
     }
     opts.push({ label: 'Delete for me', icon: 'trash', destructive: true, onPress: () => deleteMessage(m, 'me') });
-    if (mine && !m.deleted && !m.failed && !isAI && Date.now() - new Date(m.createdAt).getTime() < DELETE_WINDOW_MS) {
+    if (canDeleteForEveryone([m],user._id,isAI)) {
       opts.push({ label: 'Delete for everyone', icon: 'trash-bin', destructive: true, onPress: () => deleteMessage(m, 'everyone') });
     }
     return opts;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [actionMsg, conversationId, navigation, user._id, isAI, isGroup, canPin, pin, changePin, forgetPin, changeStar, removed]);
+  }, [actionMsg, recording, setExpanded, toggleSelection, conversationId, navigation, user._id, isAI, isGroup, canPin, pin, changePin, forgetPin, changeStar, removed]);
 
   const openMedia = useCallback(
     (m) => navigation.navigate('MediaViewer', viewerParams(m, historyRef.current, conversationId)),
@@ -607,7 +690,7 @@ export default function ChatScreen({ route, navigation }) {
       }
       if (item.m.type === 'system') return <SystemMessage text={item.m.text} />;
       const mine = String(item.m.sender) === String(user._id);
-      return (
+      const bubble = (
         <MessageBubble
           message={item.m}
           isMine={mine}
@@ -623,8 +706,24 @@ export default function ChatScreen({ route, navigation }) {
           onReactPress={onLongPress}
         />
       );
+      if (!selecting) return bubble;
+      const checked=selectedIds.has(item.m._id);
+      const disabled=deleting || !selectable(item.m);
+      return (
+        <Pressable accessibilityRole="checkbox" accessibilityState={{checked,disabled}}
+          accessibilityLabel={messagePreview(item.m)} disabled={disabled} onPress={()=>toggleSelection(item.m)}
+          style={{backgroundColor:checked?colors.accentSoft:'transparent',opacity:disabled && !deleting?0.5:1}}>
+          <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            {bubble}
+          </View>
+          {!disabled && <View pointerEvents="none" style={[styles.selectionMark,mine?{left:7}:{right:7}]}>
+            <Ionicons name={checked?'checkmark-circle':'ellipse-outline'} size={22}
+              color={checked?colors.accent:colors.textMuted}/>
+          </View>}
+        </Pressable>
+      );
     },
-    [user._id, user.sentBubble, user.receivedBubble, peerName, isGroup, nameOf, onLongPress, openMedia, outbox, styles, isDark]
+    [selecting, selectedIds, toggleSelection, deleting, colors, user._id, user.sentBubble, user.receivedBubble, peerName, isGroup, nameOf, onLongPress, openMedia, outbox, styles, isDark]
   );
 
   // ---------- Header status ----------
@@ -656,7 +755,25 @@ export default function ChatScreen({ route, navigation }) {
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
-      {/* Header */}
+      {selecting ? (
+        <View style={styles.header}>
+          <Pressable accessibilityLabel="Cancel selection" accessibilityRole="button"
+            disabled={deleting} style={styles.headerAction} onPress={clearSelection}>
+            <Ionicons name="close" size={25} color={colors.text}/>
+          </Pressable>
+          <Text numberOfLines={1} style={[styles.headerName,{flex:1,marginLeft:8}]}>{selected.length} selected</Text>
+          {deleting ? <ActivityIndicator color={colors.accent}/> : <>
+            <Pressable accessibilityLabel="Forward selected messages" accessibilityRole="button"
+              onPress={forwardSelected} style={styles.headerAction}>
+              <Ionicons name="arrow-redo-outline" size={23} color={colors.text}/>
+            </Pressable>
+            <Pressable accessibilityLabel="Delete selected messages" accessibilityRole="button"
+              onPress={()=>setDeleteOpen(true)} style={styles.headerAction}>
+              <Ionicons name="trash-outline" size={23} color={colors.danger}/>
+            </Pressable>
+          </>}
+        </View>
+      ) : (
       <View style={styles.header}>
         <RoundButton icon="arrow-back" onPress={() => navigation.goBack()} size={38} iconSize={21} accessibilityLabel="Back" />
         <View style={styles.headerInfo}>
@@ -700,9 +817,10 @@ export default function ChatScreen({ route, navigation }) {
           </View>
         ) : null}
       </View>
+      )}
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        {pin && !removed && (
+        {pin && !removed && !selecting && (
           <View style={styles.pinPanel}>
             <View style={styles.pinRow}>
               <Pressable style={styles.pinSummary} onPress={() => setExpanded(!expanded)}
@@ -779,6 +897,7 @@ export default function ChatScreen({ route, navigation }) {
           )}
         </View>
 
+        {selecting ? <View style={{height:insets.bottom}}/> : <>
         {params.privateReply && <View style={styles.pinRow}>
           <View style={{flex:1,padding:10}}>
             <Text style={styles.pinTitle}>Private reply · {params.privateReply.source}</Text>
@@ -907,10 +1026,20 @@ export default function ChatScreen({ route, navigation }) {
             <EmojiPanel onSelect={(e) => onChangeText(text + e)} />
           </View>
         ) : null}
+        </>}
       </KeyboardAvoidingView>
 
       {photo && <PhotoEditor file={photo} onSend={queueMessage} onClose={() => setPhoto(null)} />}
       <ActionSheet visible={attachOpen} title="Share" options={attachOptions} onClose={() => setAttachOpen(false)} />
+      <ActionSheet visible={deleteOpen && selecting} onClose={()=>setDeleteOpen(false)}
+        title={'Delete '+selected.length+(selected.length===1?' message?':' messages?')}
+        options={[
+          {label:'Delete for me',icon:'trash',destructive:true,onPress:()=>deleteSelected('me')},
+          ...(canDeleteForEveryone(selected,user._id,isAI)
+            ? [{label:'Delete for everyone',icon:'trash-bin',destructive:true,onPress:()=>deleteSelected('everyone')}]
+            : []),
+          {label:'Cancel',icon:'close',onPress:()=>{}},
+        ]}/>
       <ReactionSheet
         visible={Boolean(actionMsg)}
         message={actionMsg}
@@ -941,6 +1070,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   },
   headerInfo: { flex: 1, flexDirection: 'row', alignItems: 'center', marginHorizontal: 7 },
   headerActions: { flexDirection: 'row', alignItems: 'center' },
+  selectionMark: {position:'absolute',top:7,borderRadius:13,padding:1,backgroundColor:colors.surface},
   headerAction: { width:40, height:44, alignItems:'center', justifyContent:'center' },
   headerName: { color: colors.text, fontSize: 17, ...systemType.bold },
   headerStatus: { color: colors.textMuted, fontSize: 13, marginTop: 2 },

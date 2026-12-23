@@ -25,7 +25,9 @@ export default function ForwardScreen({route,navigation}) {
   const busy = progress !== null;
   const sending = useRef(false);
   const search = query.trim().toLowerCase().replace(/^@/,'');
-  const {conversationId,messageId,preview} = route.params;
+  const {conversationId,messageId,messageIds,preview} = route.params;
+  const sources = (messageIds || [messageId]).map(id=>({conversationId,messageId:id}));
+  const attempts = useRef(new Map());
 
   useEffect(()=>{
     let active=true;
@@ -58,8 +60,10 @@ export default function ForwardScreen({route,navigation}) {
   function toggle(row) {
     if(sending.current) return;
     const id=row.peer._id;
+    if(!attempts.current.has(id)) attempts.current.set(id,{clientId:makeClientId()});
+    const attempt = attempts.current.get(id);
     setSelected(prev=>prev.some(c=>c.peer._id===id)
-      ? prev.filter(c=>c.peer._id!==id) : [...prev,{...row,clientId:row.clientId || makeClientId()}]);
+      ? prev.filter(c=>c.peer._id!==id) : [...prev,{...row,...attempt}]);
   }
   async function send() {
     if(sending.current || !selected.length) return;
@@ -67,11 +71,12 @@ export default function ForwardScreen({route,navigation}) {
     setProgress(0);
     setError('');
     try {
-      const failed=await forwardBatch(api,{conversationId,messageId},selected,user._id,setProgress);
+      const failed=await forwardBatch(api,sources,selected,user._id,setProgress);
       if(failed.length) {
+        for(const row of failed) attempts.current.set(row.peer._id,{clientId:row.clientId,next:row.next});
         setSelected(failed);
         setQuery('');
-        setError((selected.length-failed.length)+' sent. '+failed.length+' left selected for retry. '+failed[0].error);
+        setError((selected.length-failed.length)+' chats completed. '+failed.length+' left selected for retry. '+failed[0].error);
       } else if(navigation.isFocused()) {
         navigation.goBack();
       }
@@ -113,7 +118,7 @@ export default function ForwardScreen({route,navigation}) {
           </Pressable>;
         }}/>}
     <PrimaryButton disabled={busy || !selected.length} style={{margin:14}} onPress={send}
-      title={busy?'Sending '+progress+' / '+selected.length:selected.length?'Forward to '+selected.length+(selected.length===1?' chat':' chats'):'Select recipients'}/>
+      title={busy?'Sending to chat '+progress+' / '+selected.length:selected.length?'Forward to '+selected.length+(selected.length===1?' chat':' chats'):'Select recipients'}/>
   </SafeAreaView>;
 }
 const useStyles=createThemeStyles(({colors})=>({
