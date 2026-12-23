@@ -200,9 +200,14 @@ function MessageBubble({ bubbleTint, message, isMine, myId, peerName, senderName
     );
   } else {
     body = (
-      <Text style={[styles.text, { color: textColor }]} selectable={false}>
-        {m.text}
-      </Text>
+      <View style={styles.messageLine}>
+        <Text style={[styles.text, { color: textColor }]} selectable={false}>
+          {m.text}
+        </Text>
+        <View style={styles.textReceipt}>
+          <Meta message={m} isMine={isMine} />
+        </View>
+      </View>
     );
   }
 
@@ -236,7 +241,6 @@ function MessageBubble({ bubbleTint, message, isMine, myId, peerName, senderName
         ) : null}
         </View>
         {body}
-        {isText && <View style={styles.textReceipt}><Meta message={m} isMine={isMine} /></View>}
         {showOptions && (
           <Pressable accessibilityRole="button" accessibilityLabel="Message options" hitSlop={3}
             onPress={event => { event.stopPropagation(); showOptions(); }}
@@ -274,7 +278,7 @@ export default memo(MessageBubble);
 const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   col: { paddingHorizontal: 0 },
   withArrow: { paddingRight: 30, minHeight: 30 },
-  arrow: { position:'absolute', right:3, top:4, width:24, height:24, borderRadius:12,
+  arrow: { position:'absolute', right:2, top:5, width:24, height:24, borderRadius:12,
     alignItems:'center', justifyContent:'center' },
   mediaArrow: { right:8, top:8, backgroundColor:'rgba(15,20,26,0.65)' },
   row: {
@@ -287,16 +291,16 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   textMessageRow: {
     alignSelf: 'stretch',
     alignItems: 'flex-end',
-    gap: 6,
   },
   textBubble: {
     flexShrink: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    borderRadius: 15,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
   },
   bubble: {
     flexShrink: 1,
-    maxWidth: '82%',
+    maxWidth: '84%',
     borderRadius: 18,
     paddingHorizontal: 12,
     paddingVertical: 8,
@@ -328,6 +332,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   text: {
     fontSize: 16,
     lineHeight: 22,
+    maxWidth: '100%',
     flexShrink: 1,
   },
   deletedText: {
@@ -340,7 +345,17 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     marginLeft: 10,
     marginTop: 2,
   },
-  textReceipt: { alignSelf:'flex-end', marginRight:-14 },
+  // Wrap the entire receipt together when the text needs the full line.
+  messageLine: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'flex-end',
+  },
+  textReceipt: {
+    marginLeft: 'auto',
+    paddingBottom: 2,
+    flexShrink: 0,
+  },
   metaOverlay: {
     position: 'absolute',
     right: 6,
@@ -431,7 +446,8 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     borderRadius: 8,
     overflow: 'hidden',
     marginBottom: 6,
-    minWidth: 160,
+    minWidth: 140,
+    maxWidth: '100%',
   },
   quoteBar: {
     width: 4,
@@ -475,14 +491,14 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     alignSelf: 'center',
     maxWidth: '86%',
     paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 10,
+    paddingVertical: 5,
+    borderRadius: 16,
     backgroundColor: colors.surface,
-    marginVertical: 6,
+    marginVertical: 3,
   },
   systemText: {
     color: colors.textSecondary,
-    fontSize: 12.5,
+    fontSize: 12,
     textAlign: 'center',
     lineHeight: 17,
   },
