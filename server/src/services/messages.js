@@ -64,6 +64,7 @@ function serialize(msg, viewerId) {
     type: deleted ? 'text' : m.type,
     text: deleted || hidden ? '' : m.text,
     media: deleted || hidden ? null : m.media,
+    forwarded: !deleted && Boolean(m.forwarded),
     viewOnce: Boolean(m.viewOnce),
     canReport: process.env.ADMIN_ENABLED === 'true' && !deleted && !hidden && m.type !== 'system',
     viewedOnceBy: (m.viewedOnceBy || []).map((v) => String(v.user || v)),
@@ -119,7 +120,7 @@ async function saveMessage(fields, author) {
  * One-to-one chat: saves a message, updates the conversation, delivers it in
  * real time and sends a push notification when the recipient is offline.
  */
-async function createAndDispatch({ conversation, sender, recipient, type = 'text', text = '', media = null, replyTo = null, momentRef = null, clientId, viewOnce = false }) {
+async function createAndDispatch({ conversation, sender, recipient, type = 'text', text = '', media = null, replyTo = null, momentRef = null, clientId, viewOnce = false, forwarded = false }) {
   const recipientOnline = recipient.isBot || isOnline(recipient._id);
   const now = new Date();
 
@@ -138,6 +139,7 @@ async function createAndDispatch({ conversation, sender, recipient, type = 'text
     replyTo,
     momentRef,
     clientId,
+    forwarded,
     viewOnce: Boolean(viewOnce),
     status,
     deliveredAt: status !== 'sent' ? now : undefined,
@@ -169,7 +171,7 @@ async function createAndDispatch({ conversation, sender, recipient, type = 'text
  * offline members. Status: sent -> delivered (all members got it) -> seen (all read it).
  * system = true for events like "Ali added Sara" (no push, no ticks).
  */
-async function createGroupMessage({ conversation, sender, type = 'text', text = '', media = null, replyTo = null, clientId, system = false, viewOnce = false }) {
+async function createGroupMessage({ conversation, sender, type = 'text', text = '', media = null, replyTo = null, clientId, system = false, viewOnce = false, forwarded = false }) {
   const members = conversation.participants.map((p) => String(p._id || p));
   const others = members.filter((id) => id !== String(sender._id));
   const onlineOthers = others.filter((id) => isOnline(id));
@@ -188,6 +190,7 @@ async function createGroupMessage({ conversation, sender, type = 'text', text = 
     media: system ? null : media,
     replyTo: system ? null : replyTo,
     clientId,
+    forwarded,
     viewOnce: system ? false : Boolean(viewOnce),
     status,
     groupRecipients: system ? undefined : others,

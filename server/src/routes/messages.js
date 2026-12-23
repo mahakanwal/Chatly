@@ -147,12 +147,16 @@ router.delete('/:id', async (req, res) => {
     return res.status(400).json({ message: 'This message is too old to delete for everyone' });
   }
 
-  if (msg.media && msg.media.publicId) destroy(msg.media.publicId, msg.media.resourceType);
+  const attachment = msg.media;
   msg.deletedForEveryone = true;
   msg.starredBy = [];
   msg.text = '';
   msg.media = null;
   await msg.save();
+  // Forwarded messages share the uploaded file until the last copy is deleted.
+  if (attachment?.publicId && !await Message.exists({'media.publicId':attachment.publicId})) {
+    destroy(attachment.publicId, attachment.resourceType);
+  }
 
   await Conversation.updateOne({ _id: msg.conversation, pinnedMessage: msg._id }, { $unset: { pinnedMessage: 1 } });
   const payload = { conversationId: String(msg.conversation), messageId: String(msg._id) };

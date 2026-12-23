@@ -31,6 +31,7 @@ import ChatScreen from './src/screens/ChatScreen';
 import NewChatScreen from './src/screens/NewChatScreen';
 import ContactInfoScreen from './src/screens/ContactInfoScreen';
 import MediaViewerScreen from './src/screens/MediaViewerScreen';
+import ForwardScreen from './src/screens/ForwardScreen';
 import SendToScreen from './src/screens/SendToScreen';
 import BlockedContactsScreen from './src/screens/BlockedContactsScreen';
 import StarredMessagesScreen from './src/screens/StarredMessagesScreen';
@@ -49,7 +50,7 @@ const Tabs = createBottomTabNavigator();
 import MessageInfoScreen from './src/screens/MessageInfoScreen';
 import PostViewersScreen from './src/screens/PostViewersScreen';
 import InviteScreen from './src/screens/InviteScreen';
-import { chatlyInvite } from './src/utils/links';
+import { chatlyInvite, webInviteCode } from './src/utils/links';
 import { API_URL } from './src/config';
 const navigationRef = createNavigationContainerRef();
 
@@ -161,6 +162,15 @@ function RootNavigator() {
       const code = chatlyInvite(url, API_URL);
       if (code) setIncoming(code);
     }
+    if (Platform.OS === 'web') {
+      const readInvite = () => {
+        const code = webInviteCode(window.location.hash);
+        if (code) setIncoming(code);
+      };
+      readInvite();
+      window.addEventListener('hashchange', readInvite);
+      return () => window.removeEventListener('hashchange', readInvite);
+    }
     Linking.getInitialURL().then(open).catch(()=>{});
     const sub = Linking.addEventListener('url', e=>open(e.url));
     return ()=>{active=false;sub.remove();};
@@ -171,6 +181,9 @@ function RootNavigator() {
       if (!navigationRef.isReady()) return;
       clearInterval(timer);
       navigationRef.navigate('Invite',{code:incoming});
+      if (Platform.OS === 'web' && webInviteCode(window.location.hash) === incoming) {
+        window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+      }
       setIncoming(null);
     },200);
     return ()=>clearInterval(timer);
@@ -203,6 +216,7 @@ function RootNavigator() {
           <Stack.Screen name="Chat" component={ChatScreen} getId={({ params }) => (params?.ai ? 'ai' : params?.conversationId)} />
           <Stack.Screen name="NewChat" component={NewChatScreen} />
           <Stack.Screen name="ContactInfo" component={ContactInfoScreen} />
+          <Stack.Screen name="Forward" component={ForwardScreen} />
           <Stack.Screen name="SendTo" component={SendToScreen} />
           <Stack.Screen name="BlockedContacts" component={BlockedContactsScreen} />
           <Stack.Screen name="StarredMessages" component={StarredMessagesScreen} />

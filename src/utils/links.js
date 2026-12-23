@@ -45,3 +45,7 @@ export function linkParts(text) {
 export function webAddress(link) {
   return /^https?:\/\//i.test(link) ? link : 'https://' + link;
 }
+
+export function webInviteCode(hash) {
+  return /^#invite=([GCM][a-zA-Z0-9]{7,19})$/.exec(hash || '')?.[1];
+}

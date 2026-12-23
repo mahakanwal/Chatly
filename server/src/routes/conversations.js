@@ -247,9 +247,25 @@ router.post('/:id/messages', async (req, res) => {
   const conv = await loadConversation(req, res, 'participants isGroup admins onlyAdminsCanSend name clearedAt disappearSeconds');
   if (!conv) return;
 
-  const type = ['text', 'image', 'video', 'audio', 'document'].includes(req.body.type) ? req.body.type : 'text';
-  const text = String(req.body.text || '').slice(0, 8000);
-  const media = type === 'text' ? null : req.body.media;
+  // Resolve forwarded content from the sender's visible history. Do not forward
+  // private metadata such as the original sender, quoted replies or moment refs.
+  const source = req.body.forwardFrom;
+  let content = req.body;
+  if (source) {
+    if (![source.conversationId,source.messageId].every(id=>typeof id==='string' && mongoose.isValidObjectId(id))) {
+      return res.status(400).json({message:'Invalid message reference'});
+    }
+    const original = await Conversation.findOne({_id:source.conversationId, participants:req.user._id})
+      .select('clearedAt').lean();
+    content = original && await Message.findOne({
+      ...visibleFilter(original,req.user._id), _id:source.messageId, type:{$ne:'system'},
+      deletedForEveryone:false, viewOnce:{$ne:true},
+    }).select('type text media').lean();
+    if (!content) return res.status(404).json({message:'This message is no longer available'});
+  }
+  const type = ['text', 'image', 'video', 'audio', 'document'].includes(content.type) ? content.type : 'text';
+  const text = String(content.text || '').slice(0, 8000);
+  const media = type === 'text' ? null : content.media;
 
   if (type === 'text' && !text.trim()) return res.status(400).json({ message: 'Message is empty' });
   if (type !== 'text' && (!media || typeof media.url !== 'string' || !media.url.startsWith('https://res.cloudinary.com/'))) {
@@ -257,7 +273,7 @@ router.post('/:id/messages', async (req, res) => {
   }
 
   let replyTo = null;
-  if (req.body.replyTo && mongoose.isValidObjectId(req.body.replyTo)) {
+  if (!source && req.body.replyTo && mongoose.isValidObjectId(req.body.replyTo)) {
     const exists = await Message.exists({ _id: req.body.replyTo, conversation: conv._id });
     if (exists) replyTo = req.body.replyTo;
   }
@@ -268,7 +284,7 @@ router.post('/:id/messages', async (req, res) => {
     if (conv.onlyAdminsCanSend && !(conv.admins || []).some((a) => String(a) === String(req.user._id))) {
       return res.status(403).json({ message: 'Only admins can send messages in this group' });
     }
-    const { message, created } = await createGroupMessage({ conversation: conv, sender: req.user, type, text: text.trim(), media, replyTo, clientId, viewOnce: req.body.viewOnce === true });
+    const { message, created } = await createGroupMessage({ conversation: conv, sender: req.user, type, text: text.trim(), media, replyTo, clientId, forwarded: Boolean(source), viewOnce: !source && req.body.viewOnce === true });
     return res.status(created ? 201 : 200).json({ message });
   }
 
@@ -284,7 +300,7 @@ router.post('/:id/messages', async (req, res) => {
   }
 
   let momentRef = null;
-  const ref = req.body.momentRef;
+  const ref = !source && req.body.momentRef;
   if (ref && typeof ref === 'object' && mongoose.isValidObjectId(ref.momentId)) {
     momentRef = {
       momentId: ref.momentId,
@@ -304,7 +320,7 @@ router.post('/:id/messages', async (req, res) => {
     replyTo,
     momentRef,
     clientId,
-    viewOnce: req.body.viewOnce === true,
+    forwarded: Boolean(source), viewOnce: !source && req.body.viewOnce === true,
   });
 
   res.status(created ? 201 : 200).json({ message });

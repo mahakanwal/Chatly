@@ -77,6 +77,7 @@ const messageSchema = new Schema(
     // Id generated on the device for optimistic UI de-duplication
     clientId: { type: String, index: true },
     deduplicated: Boolean,
+    forwarded: Boolean,
   },
   { timestamps: true }
 );
@@ -95,5 +96,6 @@ messageSchema.index(
   { unique: true, partialFilterExpression: { deduplicated: true } }
 );
 
+messageSchema.index({ 'media.publicId': 1 }, { sparse:true });
 messageSchema.index({ createdAt: -1, sender: 1, type: 1 });
 module.exports = model('Message', messageSchema);

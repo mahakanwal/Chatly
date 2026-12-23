@@ -2,6 +2,7 @@ import React from 'react';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 const names = {
+  forward:'share-outline',
   'information-circle-outline':'information-outline', 'arrow-undo':'reply-outline',
   star:'star-outline', 'star-outline':'star-outline', 'star-off':'star-off-outline',
   pin:'pin-outline', 'pin-outline':'pin-outline', 'pin-off':'pin-off-outline',

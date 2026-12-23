@@ -232,7 +232,13 @@ function MessageBubble({ bubbleTint, message, isMine, myId, peerName, senderName
         hitSlop={isText ? 4 : undefined}
         accessibilityHint="Long press for options"
       >
-        <View style={showOptions && isMedia && (senderName || m.replyTo || m.momentRef) ? styles.withArrow : null}>
+        <View style={showOptions && isMedia && (senderName || m.replyTo || m.momentRef || m.forwarded) ? styles.withArrow : null}>
+        {m.forwarded && !m.deleted && (
+          <View style={{flexDirection:'row',alignItems:'center',gap:4,marginBottom:4,marginHorizontal:isMedia?6:0}}>
+            <Ionicons name="arrow-redo-outline" size={14} color={isMine?colors.onAccentMuted:colors.textSecondary}/>
+            <Text style={{fontSize:12,fontStyle:'italic',color:isMine?colors.onAccentMuted:colors.textSecondary}}>Forwarded</Text>
+          </View>
+        )}
         {senderName && !isMine ? (
           <Text style={[styles.senderName, { color: senderColor || colors.accent }, isMedia && { marginHorizontal: 6, marginTop: 2 }]} numberOfLines={1}>
             {senderName}

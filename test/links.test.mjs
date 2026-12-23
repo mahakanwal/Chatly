@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {chatlyInvite, parseInvite, linkParts, webAddress} from '../src/utils/links.js';
+import {webInviteCode, chatlyInvite, parseInvite, linkParts, webAddress} from '../src/utils/links.js';
 test('invite URL, app scheme and pasted codes resolve identically',()=>{
   for (const value of ['https://chatly-utce.onrender.com/join/abcDE01234?source=test','chatly://join/abcDE01234','abcDE01234'])
     assert.equal(parseInvite(value),'abcDE01234');
@@ -36,5 +36,12 @@ test('only Chatly deep links and our own web invites open inside Chatly',()=>{
   for(const url of ['https://example.com/join/Ctest123456',base+'.example.com/join/Ctest123456',
     base+'/join/not',base+'/join/Ctest123456/more','https://vt.tiktok.com/ABC/','Ctest123456',null]){
     assert.equal(chatlyInvite(url,base),undefined);
+  }
+});
+
+test('desktop invite handoff reads only Chatly invite fragments',()=>{
+  assert.equal(webInviteCode('#invite=Ctest123456'),'Ctest123456');
+  for(const bad of ['#invite=https://example.com','#invite=Gtest123456/extra','#invite=X123456789','']){
+    assert.equal(webInviteCode(bad),undefined);
   }
 });

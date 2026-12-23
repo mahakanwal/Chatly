@@ -20,6 +20,11 @@ test('channel invites target the configured Android package with a non-looping m
   await new Promise(resolve=>server.once('listening',resolve));
   const page=async(path,agent='Android')=>(await fetch('http://127.0.0.1:'+server.address().port+'/join/'+path,
     {headers:{'user-agent':agent}})).text();
+  const desktop=await page(code,'Windows NT 10.0');
+  assert.ok(desktop.includes('Open in Chatly Web'));
+  assert.ok(desktop.includes('/#invite='+code));
+  assert.ok(desktop.includes('data:image/png;base64,'));
+  assert.ok(!desktop.includes('chatly://join/'));
   const html=await page(code);
   assert.ok(html.includes('Trading &lt;community&gt;'));
   assert.ok(html.includes('intent://join/'+code+'#Intent;scheme='+expo.scheme+';package='+expo.android.package+';'));

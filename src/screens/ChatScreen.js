@@ -1,3 +1,4 @@
+import {canForward} from '../utils/forward';
 import { useMoments } from '../context/MomentsContext';
 import usePinnedMessage from '../hooks/usePinnedMessage';
 import { systemType } from '../systemType';
@@ -524,6 +525,11 @@ export default function ChatScreen({ route, navigation }) {
           inputRef.current?.focus();
         },
       });
+    }
+    if (!removed && canForward(m)) {
+      opts.push({label:'Forward',icon:'forward',onPress:()=>navigation.navigate('Forward',{
+        conversationId,messageId:m._id,preview:messagePreview(m).slice(0,160),
+      })});
     }
     if (!removed && !m.deleted && !m.viewOnce && !m.pending && !m.failed && m.type !== 'system') {
       opts.push({ label:m.starred ? 'Unstar message' : 'Star message', icon:m.starred ? 'star-off' : 'star',

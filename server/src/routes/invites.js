@@ -1,5 +1,6 @@
 const router = require('express').Router();
 const crypto = require('crypto');
+const QRCode = require('qrcode');
 const mongoose = require('mongoose');
 const Conversation = require('../models/Conversation');
 const Channel = require('../models/Channel');
@@ -272,14 +273,23 @@ async function landing(req, res) {
   const sub = found ? `You have been invited to a ${what} on ${esc(appName)}.` : 'This link is invalid or has been reset by an admin. Ask for a new one.';
   // Android browsers can dispatch a package-specific intent on a user tap.
   // Never point the fallback at a caller-supplied Host header.
-  const android = /Android/i.test(req.get('user-agent') || '');
+  const agent = req.get('user-agent') || '';
+  const android = /Android/i.test(agent);
+  const desktop = !/Android|iPhone|iPad|iPod|Mobile/i.test(agent);
+  const web = (process.env.CHATLY_WEB_URL || 'http://localhost:8081').replace(/\/+$/, '');
+  const webInvite = web + '/#invite=' + encodeURIComponent(code);
   const fallback = (process.env.PUBLIC_URL || 'https://chatly-utce.onrender.com').replace(/\/+$/, '') + '/join/' + code + '?manual=1';
   const deepLink = 'chatly://join/' + code;
-  const launch = android && req.query.manual !== '1'
+  const launch = desktop ? webInvite : android && req.query.manual !== '1'
     ? 'intent://join/' + code + '#Intent;scheme=chatly;package=com.hassaan.chatly;S.browser_fallback_url=' + encodeURIComponent(fallback) + ';end'
     : deepLink;
-  const button = found ? `<a id="launch" class="btn" href="${esc(launch)}">Open in ${esc(appName)}</a>
-      <p id="help" role="status" ${req.query.manual === '1' ? '' : 'hidden'}>If the app didn't open, try your phone's browser or copy the code below.</p>
+  const qr = desktop && found ? await QRCode.toDataURL(fallback.split('?')[0], {width:196,margin:3}) : '';
+  const desktopHelp = qr ? '<p class="hint">Requires Chatly Web at ' + esc(web) +
+    ' on this PC. You can also scan this code with your phone camera.</p>' +
+    '<img alt="Scan to open this invite on your phone" src="' + qr + '" width="176" height="176" style="border-radius:12px">' : '';
+  const button = found ? `<a id="launch" class="btn" ${desktop ? 'target="_blank" rel="noopener noreferrer"' : ''} href="${esc(launch)}">Open in ${esc(appName)}${desktop ? ' Web' : ''}</a>
+      ${desktopHelp}
+      <p id="help" role="status" ${req.query.manual === '1' ? '' : 'hidden'}>If the app did not open, use the invite code below.</p>
       <p class="hint">In Chatly, tap <b>New chat (+) &rarr; Join with invite link</b> and paste this code.</p>
       <div class="code" id="code">${esc(code)}</div>
       <button type="button" id="copy" hidden>Copy invite code</button>
