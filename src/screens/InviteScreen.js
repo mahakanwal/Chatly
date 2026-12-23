@@ -33,7 +33,7 @@ export default function InviteScreen({route,navigation}) {
       if (id) {
         setInfo(await api('/invites/for/'+type+'/'+id));
         if (type === 'group') setRequests((await api(path+'/requests')).requests);
-      } else if (code) setInfo((await api('/invites/'+code)).invite);
+      } else if (code) setInfo((await api('/invites/'+code,{timeout:15000})).invite);
     } catch (err) { setError(err.message); }
   },[type,id,code,path]);
   useFocusEffect(useCallback(()=>{load();},[load]));
@@ -62,6 +62,9 @@ export default function InviteScreen({route,navigation}) {
     <ScreenHeader title={id?'Invite link':'Open invite'} onBack={()=>navigation.goBack()} />
     <ScrollView contentContainerStyle={{padding:18,gap:14}} keyboardShouldPersistTaps="handled">
       {error ? <Text style={{color:colors.danger}}>{error}</Text>:null}
+      {code && !info && (error
+        ? <PrimaryButton title="Try again" onPress={load}/>
+        : <Text style={sub}>Loading invite...</Text>)}
       {!id && !code && <>
         <Text style={title}>Join a group or follow a channel</Text>
         <TextInput placeholder="Paste link or invite code" placeholderTextColor={colors.textMuted}

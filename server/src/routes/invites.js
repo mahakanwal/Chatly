@@ -270,10 +270,23 @@ async function landing(req, res) {
   const what = found ? { group: 'group', channel: 'channel', community: 'community' }[found.type] : '';
   const title = found ? `Join “${esc(found.doc.name)}”` : 'Invite link not valid';
   const sub = found ? `You have been invited to a ${what} on ${esc(appName)}.` : 'This link is invalid or has been reset by an admin. Ask for a new one.';
-  const button = found ? `<a class="btn" href="chatly://join/${esc(code)}">Open in ${esc(appName)}</a>
-      <p class="hint">Do not have the app yet? Install ${esc(appName)}, open it, tap <b>New chat → Join with invite link</b> and paste this code:</p>
-      <div class="code">${esc(code)}</div>` : '';
+  // Android browsers can dispatch a package-specific intent on a user tap.
+  // Never point the fallback at a caller-supplied Host header.
+  const android = /Android/i.test(req.get('user-agent') || '');
+  const fallback = (process.env.PUBLIC_URL || 'https://chatly-utce.onrender.com').replace(/\/+$/, '') + '/join/' + code + '?manual=1';
+  const deepLink = 'chatly://join/' + code;
+  const launch = android && req.query.manual !== '1'
+    ? 'intent://join/' + code + '#Intent;scheme=chatly;package=com.hassaan.chatly;S.browser_fallback_url=' + encodeURIComponent(fallback) + ';end'
+    : deepLink;
+  const button = found ? `<a id="launch" class="btn" href="${esc(launch)}">Open in ${esc(appName)}</a>
+      <p id="help" role="status" ${req.query.manual === '1' ? '' : 'hidden'}>If the app didn't open, try your phone's browser or copy the code below.</p>
+      <p class="hint">In Chatly, tap <b>New chat (+) &rarr; Join with invite link</b> and paste this code.</p>
+      <div class="code" id="code">${esc(code)}</div>
+      <button type="button" id="copy" hidden>Copy invite code</button>
+      <p id="result" role="status"></p>
+      <script src="/showcase/invite.js" defer></script>` : '';
   res.set('Cache-Control', 'no-store');
+  res.set('Referrer-Policy','no-referrer');
   res.type('html').send(`<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="/showcase/chatly.png?v=07"><title>${title} - ${esc(appName)}</title>
@@ -283,6 +296,8 @@ async function landing(req, res) {
   h1{font-size:22px;margin:0 0 10px}
   p{color:#B9BEC6;line-height:1.5;margin:0 0 20px}
   .btn{display:inline-block;background:#E8473F;color:#fff;text-decoration:none;font-weight:700;padding:14px 26px;border-radius:999px}
+  #copy{padding:12px 16px;color:#fff;background:#313b49;border:0;border-radius:12px;font-weight:bold;margin-top:12px;cursor:pointer}
+  #result,#help{margin:12px 0 0;font-size:14px}
   .hint{font-size:13px;margin:26px 0 10px}
   .code{font-family:'Courier New',monospace;font-size:20px;letter-spacing:2px;background:#1F262D;border-radius:12px;padding:12px;user-select:all}
 </style></head><body><div class="card"><img src="/showcase/chatly.png?v=07" width="64" height="64" alt="" style="border-radius:16px;margin-bottom:16px"><h1>${title}</h1><p>${sub}</p>${button}</div></body></html>`);

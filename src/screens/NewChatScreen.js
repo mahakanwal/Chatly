@@ -86,6 +86,12 @@ export default function NewChatScreen({ navigation }) {
         <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
       </Pressable>
 
+      <Pressable onPress={() => navigation.navigate('Invite')} accessibilityRole="button"
+        style={({pressed})=>[styles.groupRow, pressed && {backgroundColor:colors.input}]}>
+        <Ionicons name="link-outline" size={24} color={colors.accent} style={{marginHorizontal:11}} />
+        <Text style={[styles.name,{flex:1,marginLeft:14}]}>Join with invite link</Text>
+        <Ionicons name="chevron-forward" size={20} color={colors.textMuted}/>
+      </Pressable>
       <Text style={styles.section}>Find people</Text>
       <View style={[styles.field, raised, { marginHorizontal: 16, marginBottom: 8 }]}>
         <Ionicons name="search" size={18} color={colors.textMuted} />

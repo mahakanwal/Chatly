@@ -2,6 +2,16 @@ export function parseInvite(value) {
   return String(value || '').trim().match(/^(?:(?:https?:\/\/[^/]+\/|chatly:\/\/)join\/)?([a-zA-Z0-9]{8,20})\/?(?:[?#].*)?$/i)?.[1];
 }
 
+// Only route invites for our own origin. Leave unrelated /join/ pages in the browser.
+export function chatlyInvite(url, apiUrl) {
+  if (typeof url !== 'string') return;
+  const base = apiUrl.replace(/\/+$/, '').toLowerCase();
+  const lower = url.toLowerCase();
+  if (lower.startsWith('chatly://join/') || lower.startsWith(base + '/join/')) {
+    return parseInvite(url);
+  }
+}
+
 // Odd entries are web links. Keep punctuation and whitespace in the original text.
 const webLink = /\b(?:https?:\/\/|www\.|(?:(?:vm|vt|m)\.)?tiktok\.com(?=[/?#\s]|$))[^\s<>"'\u200b-\u200f]*/gi;
 

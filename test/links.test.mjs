@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parseInvite, linkParts, webAddress} from '../src/utils/links.js';
+import {chatlyInvite, parseInvite, linkParts, webAddress} from '../src/utils/links.js';
 test('invite URL, app scheme and pasted codes resolve identically',()=>{
   for (const value of ['https://chatly-utce.onrender.com/join/abcDE01234?source=test','chatly://join/abcDE01234','abcDE01234'])
     assert.equal(parseInvite(value),'abcDE01234');
@@ -24,4 +24,17 @@ test('ordinary text, email and non-web schemes stay plain',()=>{
   assert.deepEqual(linkParts(text),[text]);
   assert.equal(webAddress('www.example.com'),'https://www.example.com');
   assert.deepEqual(linkParts('See https://example.org/a(b).'),['See ','https://example.org/a(b)','.']);
+});
+
+test('only Chatly deep links and our own web invites open inside Chatly',()=>{
+  const base='https://chatly-utce.onrender.com';
+  for(const code of ['Ctest123456','Gtest123456','Mtest123456']){
+    assert.equal(chatlyInvite('chatly://join/'+code,base),code);
+    const link=linkParts('Join '+base+'/join/'+code+'?manual=1.')[1];
+    assert.equal(chatlyInvite(link,base),code);
+  }
+  for(const url of ['https://example.com/join/Ctest123456',base+'.example.com/join/Ctest123456',
+    base+'/join/not',base+'/join/Ctest123456/more','https://vt.tiktok.com/ABC/','Ctest123456',null]){
+    assert.equal(chatlyInvite(url,base),undefined);
+  }
 });

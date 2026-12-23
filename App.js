@@ -49,7 +49,8 @@ const Tabs = createBottomTabNavigator();
 import MessageInfoScreen from './src/screens/MessageInfoScreen';
 import PostViewersScreen from './src/screens/PostViewersScreen';
 import InviteScreen from './src/screens/InviteScreen';
-import { parseInvite } from './src/utils/links';
+import { chatlyInvite } from './src/utils/links';
+import { API_URL } from './src/config';
 const navigationRef = createNavigationContainerRef();
 
 // Web TextInputs render as inputs or textareas, including in modal portals.
@@ -156,8 +157,8 @@ function RootNavigator() {
   useEffect(() => {
     let active = true;
     function open(url) {
-      if (!active || !/^chatly:\/\/join\//i.test(url || '')) return;
-      const code = parseInvite(url);
+      if (!active) return;
+      const code = chatlyInvite(url, API_URL);
       if (code) setIncoming(code);
     }
     Linking.getInitialURL().then(open).catch(()=>{});
@@ -211,7 +212,7 @@ function RootNavigator() {
           <Stack.Screen name="Hub" component={HubScreen} />
           <Stack.Screen name="MessageInfo" component={MessageInfoScreen} />
           <Stack.Screen name="PostViewers" component={PostViewersScreen} />
-          <Stack.Screen name="Invite" component={InviteScreen} />
+          <Stack.Screen name="Invite" component={InviteScreen} getId={({params})=>params?.code || params?.id} />
           <Stack.Screen name="ChannelDetail" component={ChannelDetailScreen} />
           <Stack.Screen name="CommunityDetail" component={CommunityDetailScreen} />
           <Stack.Screen name="MomentComposer" component={MomentComposerScreen} options={{ animation: 'slide_from_bottom' }} />
