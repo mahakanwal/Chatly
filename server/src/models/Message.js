@@ -39,6 +39,8 @@ const messageSchema = new Schema(
     deletedFor: [{ type: Types.ObjectId, ref: 'User' }],
     starredBy: [{ type: Types.ObjectId, ref: 'User' }],
     // Groups: who received / read the message (status turns delivered / seen when everyone has)
+    // Preserve the audience across later group joins and exits.
+    groupRecipients: { type: [Types.ObjectId], default: undefined, select: false },
     deliveredTo: [{ type: Types.ObjectId, ref: 'User' }],
     readBy: [
       {

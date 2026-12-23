@@ -511,9 +511,9 @@ export default function ChatScreen({ route, navigation }) {
     const m = actionMsg;
     const mine = String(m.sender) === String(user._id);
     const opts = [];
-    if (isGroup && mine && !m.failed && !m.pending && !m.deleted) {
-      const count = m.readCount || 0;
-      opts.push({label:'Seen by '+count+' members',icon:'eye-outline',onPress:()=>Alert.alert('Message info','Seen by '+count+' group members.')});
+    if (mine && !isAI && !removed && !m.failed && !m.pending && !m.deleted && m.type !== 'system') {
+      opts.push({label:'Message info',icon:'information-circle-outline',onPress:()=>
+        navigation.navigate('MessageInfo',{conversationId,messageId:m._id})});
     }
     if (!m.deleted && !m.failed) {
       opts.push({
@@ -562,7 +562,7 @@ export default function ChatScreen({ route, navigation }) {
     }
     return opts;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [actionMsg, user._id, isAI, isGroup, canPin, pin, changePin, forgetPin, changeStar, removed]);
+  }, [actionMsg, conversationId, navigation, user._id, isAI, isGroup, canPin, pin, changePin, forgetPin, changeStar, removed]);
 
   const openMedia = useCallback(
     (m) => navigation.navigate('MediaViewer', viewerParams(m, historyRef.current, conversationId)),

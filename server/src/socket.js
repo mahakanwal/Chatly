@@ -11,14 +11,14 @@ const { broadcastPresence } = require('./services/presence');
 async function promoteGroupStatus(messageIds, field, status, at) {
   if (!messageIds.length) return;
   const msgs = await Message.find({ _id: { $in: messageIds } })
-    .select('_id sender conversation status deliveredTo readBy')
+    .select('_id sender conversation status deliveredTo readBy groupRecipients')
     .populate('conversation', 'participants')
     .lean();
   const rank = { sent: 1, delivered: 2, seen: 3 };
   const byConvSender = {};
   for (const m of msgs) {
     if (!m.conversation) continue;
-    const othersCount = m.conversation.participants.filter((p) => String(p) !== String(m.sender)).length;
+    const othersCount = m.groupRecipients?.length ?? m.conversation.participants.filter((p) => String(p) !== String(m.sender)).length;
     const count = field === 'readBy' ? (m.readBy || []).length : (m.deliveredTo || []).length;
     if (field === 'readBy') emitToUser(String(m.sender), 'message:reads', { conversationId:String(m.conversation._id), messageId:String(m._id), count });
     if (othersCount > 0 && count >= othersCount && (rank[m.status] || 0) < rank[status]) {
@@ -41,7 +41,7 @@ async function deliverPending(userId) {
   // One-to-one
   const pending = await Message.find({ recipient: userId, status: 'sent' }).select('_id sender conversation').lean();
   if (pending.length) {
-    await Message.updateMany({ _id: { $in: pending.map((m) => m._id) } }, { $set: { status: 'delivered', deliveredAt: now } });
+    await Message.updateMany({ status:'sent', _id: { $in: pending.map((m) => m._id) } }, { $set: { status: 'delivered', deliveredAt: now } });
     const bySenderConv = {};
     pending.forEach((m) => {
       const key = `${m.sender}|${m.conversation}`;
@@ -61,6 +61,7 @@ async function deliverPending(userId) {
     sender: { $ne: userId },
     status: 'sent',
     deliveredTo: { $ne: userId },
+    $or: [{ groupRecipients: null }, { groupRecipients: userId }],
   })
     .select('_id')
     .lean();
@@ -112,12 +113,14 @@ async function markSeen(userId, conversationId) {
 
   for (const [senderId, ids] of Object.entries(bySender)) {
     if (meOn && receiptsOn(senderId)) {
-      await Message.updateMany({ _id: { $in: ids } }, { $set: { status: 'seen', seenAt: now, deliveredAt: now } });
+      await Message.updateMany({ _id: { $in: ids }, seenAt:null }, [
+        { $set: { status:'seen', seenAt:now, deliveredAt:{ $ifNull:['$deliveredAt', now] } } }
+      ]);
       emitToUser(senderId, 'message:status', { conversationId: String(conv._id), ids: ids.map(String), status: 'seen', at: now });
     } else {
       // Read (clears the unread badge) but the sender only sees "delivered"
       const changed = await Message.find({ _id: { $in: ids }, status: 'sent' }).select('_id').lean();
-      await Message.updateMany({ _id: { $in: ids } }, { $set: { seenAt: now } });
+      await Message.updateMany({ _id: { $in: ids }, seenAt:null }, { $set: { seenAt: now } });
       if (changed.length) {
         await Message.updateMany({ _id: { $in: changed.map((c) => c._id) } }, { $set: { status: 'delivered', deliveredAt: now } });
         emitToUser(senderId, 'message:status', { conversationId: String(conv._id), ids: changed.map((c) => String(c._id)), status: 'delivered', at: now });

@@ -28,6 +28,43 @@ router.patch('/:id/star', async (req, res) => {
   res.json(event);
 });
 
+router.get('/:id/info', async (req,res) => {
+  const me = req.user._id;
+  const { conversationId } = req.query;
+  if (typeof conversationId !== 'string' || !mongoose.isValidObjectId(conversationId) ||
+      !mongoose.isValidObjectId(req.params.id)) return res.sendStatus(400);
+  const chat = await Conversation.findOne({_id:conversationId, participants:me})
+    .select('participants isGroup isAI clearedAt').lean();
+  const unavailable = () => res.status(404).json({message:'Message unavailable'});
+  if (!chat || chat.isAI) return unavailable();
+  const msg = await Message.findOne({
+    ...visibleFilter(chat, me), _id:req.params.id, sender:me,
+    type:{$ne:'system'}, deletedForEveryone:false,
+  }).select('createdAt expiresAt recipient groupRecipients readBy deliveredTo status seenAt deliveredAt').lean();
+  if (!msg) return unavailable();
+
+  const reads = new Map((msg.readBy || []).map(r=>[String(r.user),r.at]));
+  const delivered = new Set((msg.deliveredTo || []).map(String));
+  const legacy = chat.isGroup && !msg.groupRecipients;
+  const recipients = chat.isGroup ? msg.groupRecipients || [
+    ...chat.participants.filter(id=>!(chat.clearedAt?.[String(id)] >= msg.createdAt)),
+    ...reads.keys(),
+  ] : [msg.recipient];
+  const ids = [...new Set(recipients.filter(Boolean).map(String))].filter(id=>id!==String(me));
+  const people = await User.find({_id:{$in:ids}}).select('name username isDeleted readReceipts').lean();
+  const byId = new Map(people.map(u=>[String(u._id),u]));
+  const rows = ids.map(id=>{
+    const person = byId.get(id);
+    const name = !person || person.isDeleted ? 'Deleted account' : person.name || person.username || 'Member';
+    if (chat.isGroup) return {id,name,seenAt:reads.get(id) || null, delivered:delivered.has(id) || reads.has(id)};
+    // A private read clears the unread badge but never upgrades the sender's receipt.
+    const enabled = req.user.readReceipts !== false && person?.readReceipts !== false;
+    return {id,name,seenAt:enabled && msg.status==='seen' ? msg.seenAt : null,
+      hidden:!enabled, deliveredAt:msg.deliveredAt, delivered:msg.status!=='sent'};
+  });
+  res.json({rows, legacy, isGroup:chat.isGroup, sentAt:msg.createdAt, expiresAt:msg.expiresAt});
+});
+
 router.get('/starred', async (req, res) => {
   const me = req.user._id;
   const { conversationId, before } = req.query;

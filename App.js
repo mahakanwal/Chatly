@@ -45,6 +45,7 @@ import CommunityDetailScreen from './src/screens/CommunityDetailScreen';
 
 const Stack = createNativeStackNavigator();
 const Tabs = createBottomTabNavigator();
+import MessageInfoScreen from './src/screens/MessageInfoScreen';
 import PostViewersScreen from './src/screens/PostViewersScreen';
 import InviteScreen from './src/screens/InviteScreen';
 import { parseInvite } from './src/utils/links';
@@ -205,6 +206,7 @@ function RootNavigator() {
           <Stack.Screen name="NewGroup" component={NewGroupScreen} />
           <Stack.Screen name="GroupInfo" component={GroupInfoScreen} />
           <Stack.Screen name="Hub" component={HubScreen} />
+          <Stack.Screen name="MessageInfo" component={MessageInfoScreen} />
           <Stack.Screen name="PostViewers" component={PostViewersScreen} />
           <Stack.Screen name="Invite" component={InviteScreen} />
           <Stack.Screen name="ChannelDetail" component={ChannelDetailScreen} />

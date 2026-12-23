@@ -79,7 +79,7 @@ function serialize(msg, viewerId) {
     createdAt: m.createdAt,
     expiresAt: m.expiresAt,
     deliveredAt: m.deliveredAt,
-    seenAt: m.seenAt,
+    seenAt: m.status === 'seen' ? m.seenAt : undefined,
     readCount: Array.isArray(m.readBy) ? m.readBy.length : 0,
   };
 }
@@ -190,6 +190,7 @@ async function createGroupMessage({ conversation, sender, type = 'text', text = 
     clientId,
     viewOnce: system ? false : Boolean(viewOnce),
     status,
+    groupRecipients: system ? undefined : others,
     deliveredTo: onlineOthers,
     deliveredAt: status !== 'sent' ? now : undefined,
     readBy: system ? members.map((id) => ({ user: id, at: now })) : [],
