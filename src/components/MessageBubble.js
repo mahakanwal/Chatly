@@ -1,3 +1,4 @@
+import LinkedText from './LinkedText';
 import { useOpenMoment } from '../context/MomentsContext';
 import { bubbleColor } from '../utils/chatTheme';
 import { systemType } from '../systemType';
@@ -108,6 +109,11 @@ function MessageBubble({ bubbleTint, message, isMine, myId, peerName, senderName
     return undefined;
   };
 
+  const showOptions = !m.pending && !uploading && onLongPress ? () => onLongPress(m) : undefined;
+  const renderText = () => (
+    <LinkedText text={m.text} style={[styles.text, { color: textColor }]}
+      linkColor={isMine ? colors.onAccent : colors.seen} onLongPress={showOptions} />
+  );
   let body;
   if (m.deleted) {
     body = (
@@ -153,7 +159,7 @@ function MessageBubble({ bubbleTint, message, isMine, myId, peerName, senderName
         </View>
         {m.text ? (
           <View style={[styles.textRow, { paddingHorizontal: 6, paddingTop: 6 }]}>
-            <Text style={[styles.text, { color: textColor }]}>{m.text}</Text>
+            {renderText()}
             <Meta message={m} isMine={isMine} />
           </View>
         ) : null}
@@ -201,9 +207,7 @@ function MessageBubble({ bubbleTint, message, isMine, myId, peerName, senderName
   } else {
     body = (
       <View style={styles.messageLine}>
-        <Text style={[styles.text, { color: textColor }]} selectable={false}>
-          {m.text}
-        </Text>
+        {renderText()}
         <View style={styles.textReceipt}>
           <Meta message={m} isMine={isMine} />
         </View>
@@ -216,7 +220,6 @@ function MessageBubble({ bubbleTint, message, isMine, myId, peerName, senderName
   const isText = !m.deleted && m.type === 'text';
 
   const grouped = groupReactions(m.reactions, myId);
-  const showOptions = !m.pending && !uploading && onLongPress ? () => onLongPress(m) : undefined;
   return (
     <View style={[styles.col, { alignItems: isMine ? 'flex-end' : 'flex-start' }]}>
     <View style={[styles.row, isMine && styles.outgoing, (isMedia || isAudio) && styles.mediaRow, isText && styles.textMessageRow]}>

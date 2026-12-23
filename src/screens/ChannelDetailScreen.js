@@ -1,8 +1,8 @@
 import { useSocketEvent } from '../context/SocketContext';
-import { linkParts } from '../utils/links';
+import LinkedText from '../components/LinkedText';
 import { systemType } from '../systemType';
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, Linking, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Image } from 'expo-image';
@@ -272,9 +272,7 @@ export default function ChannelDetailScreen({ route, navigation }) {
                     {p.type==='video' && <Ionicons name="play-circle" size={48} color="white" style={{position:'absolute',top:'40%',left:'43%'}}/>}
                   </Pressable>
                 ) : null}
-                {p.text ? <Text style={styles.postText}>{linkParts(p.text).map((part,i)=>i%2 ?
-                  <Text key={i} accessibilityRole="link" style={{color:colors.accent,textDecorationLine:'underline'}}
-                    onPress={()=>Linking.openURL(/^www\./i.test(part)?'https://'+part:part).catch(()=>Alert.alert('Cannot open link'))}>{part}</Text> : part)}</Text> : null}
+                {p.text ? <LinkedText text={p.text} style={styles.postText} linkColor={colors.seen} /> : null}
                 <View style={{flexDirection:'row',gap:14,flexWrap:'wrap'}}>
                   {channel.isAdmin && <Pressable style={{paddingVertical:10}} onPress={()=>navigation.navigate('PostViewers',{postId:p._id})}>
                     <Text style={{color:colors.textSecondary}}>ⓘ  Seen by</Text>
