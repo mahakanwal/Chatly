@@ -61,3 +61,10 @@ test('only admins publish, linked members can record a view, expired posts deny 
   assert.equal(response.status,201);
   assert.ok(Math.abs(Date.parse((await response.json()).post.expiresAt)-Date.now()-86400000)<5000);
 });
+
+test('all changed routers load at server startup',()=>{
+  for (const name of ['groups','invites','channels','communities','messages','conversations']) {
+    const route = require('../src/routes/'+name);
+    assert.equal(typeof (route.router || route),'function');
+  }
+});

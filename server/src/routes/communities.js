@@ -3,7 +3,6 @@ const mongoose = require('mongoose');
 const Community = require('../models/Community');
 const Conversation = require('../models/Conversation');
 const User = require('../models/User');
-const { emitToUser } = require('../realtime');
 const { audience } = require('../services/audience');
 
 function shapeCommunity(com, me) {
@@ -232,4 +231,3 @@ router.delete('/:id', async (req, res) => {
 });
 
 module.exports = router;
-module.exports.addToGroups = addToGroups;
