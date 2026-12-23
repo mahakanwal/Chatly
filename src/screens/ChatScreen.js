@@ -526,14 +526,14 @@ export default function ChatScreen({ route, navigation }) {
       });
     }
     if (!removed && !m.deleted && !m.viewOnce && !m.pending && !m.failed && m.type !== 'system') {
-      opts.push({ label:m.starred ? 'Unstar message' : 'Star message', icon:m.starred ? 'star-outline' : 'star',
+      opts.push({ label:m.starred ? 'Unstar message' : 'Star message', icon:m.starred ? 'star-off' : 'star',
         onPress:() => changeStar(m) });
     }
     if (canPin && !m.deleted && !m.viewOnce && !m.pending && !m.failed && m.type !== 'system') {
       const pinned = pin?._id === m._id;
       opts.push({
         label: pinned ? 'Unpin message' : pin ? 'Replace pinned message' : 'Pin message',
-        icon: pinned ? 'pin-outline' : 'pin',
+        icon: pinned ? 'pin-off' : 'pin',
         onPress: () => changePin(m._id, !pinned),
       });
     }

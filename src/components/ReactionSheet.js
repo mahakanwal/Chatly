@@ -2,7 +2,7 @@ import { systemType } from '../systemType';
 import React from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import ActionIcon from './ActionIcon';
 import { radius } from '../theme';
 import { createThemeStyles } from '../context/ThemeContext';
 
@@ -61,9 +61,7 @@ export default function ReactionSheet({ visible, message, myId, onReact, options
               accessibilityRole="button"
             >
               {opt.icon ? (
-                <View style={[styles.iconWrap, opt.destructive && { backgroundColor: 'rgba(255,90,82,0.12)' }]}>
-                  <Ionicons name={opt.icon} size={20} color={opt.destructive ? colors.danger : colors.accent} />
-                </View>
+                <ActionIcon icon={opt.icon} destructive={opt.destructive} colors={colors} />
               ) : null}
               <Text style={[styles.label, opt.destructive && { color: colors.danger }]}>{opt.label}</Text>
             </Pressable>
@@ -80,20 +78,19 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   sheet: {
     maxHeight: '90%',
     backgroundColor: colors.surface,
-    borderTopLeftRadius: radius.lg,
-    borderTopRightRadius: radius.lg,
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
     paddingTop: 8,
-    paddingHorizontal: 8,
+    paddingHorizontal: 12,
     borderWidth: 1,
     borderColor: colors.border,
   },
   handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.borderStrong, marginBottom: 8 },
-  emojiRow: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 6, paddingVertical: 8 },
-  emojiBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  emojiRow: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 2, paddingVertical: 8 },
+  emojiBtn: { flex:1, maxWidth:46, height:44, borderRadius:18, alignItems: 'center', justifyContent: 'center' },
   emojiBtnMine: { backgroundColor: colors.accentSoft, borderWidth: 1, borderColor: colors.accent },
-  emoji: { fontSize: 24 },
+  emoji: { fontSize: 22 },
   hint: { color: colors.textMuted, fontSize: 12, textAlign: 'center', marginBottom: 8 },
-  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 12, borderRadius: radius.md },
-  iconWrap: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center', marginRight: 14 },
-  label: { color: colors.text, fontSize: 16, ...systemType.medium },
+  row: { minHeight:52, flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 12, borderRadius: radius.md },
+  label: { flexShrink:1, color: colors.text, fontSize: 16, ...systemType.medium },
 }));

@@ -1,3 +1,4 @@
+import { PlayButton } from '../components/Arcade';
 import { systemType } from '../systemType';
 import React, { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -304,10 +305,11 @@ export default function ChatsScreen({ navigation }) {
         ))}
       </ScrollView>
 
-      {!connected && !loading ? (
+      {!connected ? (
         <View style={styles.banner}>
           <ActivityIndicator size="small" color={colors.textMuted} />
           <Text style={styles.bannerText}>Connecting...</Text>
+          <PlayButton compact />
         </View>
       ) : null}
 
@@ -413,7 +415,7 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   chipText: { color: colors.textSecondary, fontSize: 13, ...systemType.semibold },
   chipTextOn: { color: colors.accent },
   banner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 6 },
-  bannerText: { color: colors.textMuted, fontSize: 13, marginLeft: 8 },
+  bannerText: { color: colors.textMuted, fontSize: 13, marginLeft: 8, marginRight:12 },
   empty: { alignItems: 'center', paddingTop: 60, paddingHorizontal: 32 },
   emptyIcon: {
     width: 76,

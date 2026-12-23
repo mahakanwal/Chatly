@@ -1,7 +1,7 @@
 import React from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { createThemeStyles } from '../context/ThemeContext';
 
@@ -23,12 +23,12 @@ export default function TabBar({ state, navigation }) {
   };
 
   const items = [
-    { key: 'Chats', icon: 'chatbubbles-outline', label: 'Chats', onPress: () => navigation.navigate('Chats') },
-    { key: 'Moments', icon: 'aperture-outline', label: 'Moments', onPress: () => navigation.navigate('Moments') },
-    { key: 'Calls', icon: 'call-outline', label: 'Calls', onPress: () => navigation.navigate('Calls') },
+    { key: 'Chats', icon: 'chat-outline', label: 'Chats', onPress: () => navigation.navigate('Chats') },
+    { key: 'Moments', icon: 'circle-double', label: 'Moments', onPress: () => navigation.navigate('Moments') },
+    { key: 'Calls', icon: 'phone-outline', label: 'Calls', onPress: () => navigation.navigate('Calls') },
     { key: 'Camera', icon: 'camera-outline', label: 'Camera', onPress: openCamera },
-    { key: 'AI', icon: 'sparkles-outline', label: 'AI Assistant', onPress: () => navigation.navigate('Chat', { ai: true }) },
-    { key: 'Settings', icon: 'settings-outline', label: 'Settings', onPress: () => navigation.navigate('Settings') },
+    { key: 'AI', icon: 'creation', label: 'AI Assistant', onPress: () => navigation.navigate('Chat', { ai: true }) },
+    { key: 'Settings', icon: 'cog-outline', label: 'Settings', onPress: () => navigation.navigate('Settings') },
   ];
 
   return (
@@ -49,7 +49,7 @@ export default function TabBar({ state, navigation }) {
               ]}
             >
               <View style={[styles.indicator, active && styles.active]}>
-                <Ionicons
+                <MaterialCommunityIcons
                   name={active && item.icon.endsWith('-outline') ? item.icon.replace('-outline', '') : item.icon}
                   size={22}
                   color={active ? colors.accent : colors.textSecondary}

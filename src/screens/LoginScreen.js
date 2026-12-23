@@ -1,3 +1,4 @@
+import { PlayButton } from '../components/Arcade';
 import { systemType } from '../systemType';
 import React, { useState } from 'react';
 import { Image, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -85,6 +86,7 @@ export default function LoginScreen({ navigation }) {
               <Text style={styles.link}>Create an account</Text>
             </Pressable>
           </View>
+          <PlayButton />
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

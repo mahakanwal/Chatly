@@ -1,3 +1,4 @@
+import { PlayButton } from '../components/Arcade';
 import { systemType } from '../systemType';
 import React, { useState } from 'react';
 import {
@@ -360,6 +361,11 @@ const confirmLogout = async () => {
             </View>
           </View>
 
+          <Text style={styles.sectionTitle}>Offline game</Text>
+          <View style={styles.card}>
+            <PlayButton compact />
+            <Text style={[styles.rowHint,{textAlign:'center',marginTop:8}]}>Prism Trail - 30 levels. Progress saves on this device.</Text>
+          </View>
           <Text style={styles.sectionTitle}>Chats</Text>
           <View style={styles.card}>
             <Pressable style={styles.infoRow} onPress={() => navigation.navigate('StarredMessages')} accessibilityRole="button">

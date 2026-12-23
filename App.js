@@ -1,3 +1,4 @@
+import { ArcadeProvider, PlayButton } from './src/components/Arcade';
 import { MomentsProvider } from './src/context/MomentsContext';
 import { systemType } from './src/systemType';
 import React, { useEffect } from 'react';
@@ -104,6 +105,7 @@ function OfflineScreen() {
       <Text style={styles.offlineTitle}>Can't reach the server</Text>
       <Text style={styles.offlineText}>Check your internet connection and try again.</Text>
       <PrimaryButton title="Try again" onPress={retry} style={{ marginTop: 24, minWidth: 180 }} />
+      <PlayButton />
     </View>
   );
 }
@@ -177,6 +179,7 @@ function RootNavigator() {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" color={colors.accent} />
+        <PlayButton />
       </View>
     );
   }
@@ -236,7 +239,7 @@ function ThemedApp() {
             <CallProvider>
               <NavigationContainer ref={navigationRef} theme={navTheme}>
                 <StatusBar style={isDark ? 'light' : 'dark'} />
-                <RootNavigator />
+                <ArcadeProvider><RootNavigator /></ArcadeProvider>
               </NavigationContainer>
               <CallOverlay />
             </CallProvider>

@@ -2,7 +2,7 @@ import { systemType } from '../systemType';
 import React from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
+import ActionIcon from './ActionIcon';
 import { radius } from '../theme';
 import { createThemeStyles } from '../context/ThemeContext';
 
@@ -32,9 +32,7 @@ export default function ActionSheet({ visible, title, options = [], onClose }) {
                 accessibilityRole="button"
               >
                 {opt.icon ? (
-                  <View style={[styles.iconWrap, opt.destructive && { backgroundColor: 'rgba(255,90,82,0.12)' }]}>
-                    <Ionicons name={opt.icon} size={20} color={opt.destructive ? colors.danger : colors.textSecondary} />
-                  </View>
+                  <ActionIcon icon={opt.icon} destructive={opt.destructive} colors={colors} />
                 ) : null}
                 <Text style={[styles.label, opt.destructive && { color: colors.danger }]}>{opt.label}</Text>
               </Pressable>
@@ -78,20 +76,12 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
     paddingVertical: 8,
   },
   row: {
+    minHeight: 52,
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 8,
     paddingHorizontal: 12,
     borderRadius: radius.md,
-  },
-  iconWrap: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: colors.input,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 14,
   },
   label: {
     flexShrink: 1,
