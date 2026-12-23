@@ -45,9 +45,21 @@ export function ArcadeProvider({children}) {
   </Arcade.Provider>;
 }
 
-export function PlayButton({compact=false}) {
+export function PlayButton({compact=false, iconOnly=false}) {
   const open=useContext(Arcade);
   const {colors}=useAppTheme();
+  if (iconOnly) {
+    return (
+      <Pressable onPress={open} accessibilityRole="button" accessibilityLabel="Play Prism Trail"
+        hitSlop={2} style={({pressed})=>({
+          width:40, height:40, borderRadius:20, marginRight:6,
+          alignItems:'center', justifyContent:'center',
+          backgroundColor:pressed ? colors.raisedHigh : colors.accentSoft,
+        })}>
+        <MaterialCommunityIcons name="gamepad-variant-outline" size={24} color={colors.accent}/>
+      </Pressable>
+    );
+  }
   return <Pressable onPress={open} accessibilityRole="button" accessibilityLabel="Play Prism Trail offline"
     style={({pressed})=>({flexDirection:'row',alignItems:'center',justifyContent:'center',gap:9,
       paddingHorizontal:14,minHeight:44,alignSelf:'center',borderRadius:15,

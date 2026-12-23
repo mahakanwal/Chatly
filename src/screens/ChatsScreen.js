@@ -1,7 +1,7 @@
 import { PlayButton } from '../components/Arcade';
 import { systemType } from '../systemType';
 import React, { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -20,6 +20,7 @@ import { configureChatTone, supportsChatTone, messageTray } from '../utils/notif
 
 export default function ChatsScreen({ navigation }) {
   const { colors, styles } = useStyles();
+  const { width } = useWindowDimensions();
   const { user } = useAuth();
   const { typing, seedPresence, activeConversationId, connected, outbox } = useSocket();
   const queued = React.useSyncExternalStore(outbox.subscribe, outbox.snapshot);
@@ -251,7 +252,8 @@ export default function ChatsScreen({ navigation }) {
         <Pressable onPress={() => navigation.navigate('Settings')} accessibilityLabel="Your profile">
           <Avatar uri={user?.avatar} name={user?.name} size={42} />
         </Pressable>
-        <Text style={styles.title} numberOfLines={1} adjustsFontSizeToFit>Chats</Text>
+        <Text style={[styles.title, width < 350 && {fontSize:21}]} numberOfLines={1} adjustsFontSizeToFit>Chats</Text>
+        <PlayButton iconOnly />
         <RoundButton
           icon="megaphone-outline"
           size={40}
@@ -382,11 +384,11 @@ const useStyles = createThemeStyles(({ colors }) => StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 18,
+    paddingHorizontal: 12,
     paddingTop: 8,
     paddingBottom: 16,
   },
-  title: { flex: 1, color: colors.text, fontSize: 28, letterSpacing:-0.7, ...systemType.bold, marginLeft: 10 },
+  title: { flex: 1, color: colors.text, fontSize: 28, letterSpacing:-0.7, ...systemType.bold, marginLeft: 7, marginRight: 5 },
   search: {
     flexDirection: 'row',
     alignItems: 'center',
